@@ -168,6 +168,13 @@ export type TeamTournamentDetail = {
   groups: TeamGroup[];
   matches: NormalizedTeamMatch[];
   standingsByGroup: Record<string, ComputedStandingRow[]>;
+  /**
+   * Γενική κατάταξη **πριν** τα play-off: ίδια βαθμολογία, αλλά χωρίς τους αγώνες κόντρα στις
+   * ομάδες που δεν προκρίθηκαν (η τελευταία ομάδα κάθε ομίλου 8 ομάδων υποβιβάζεται και οι
+   * αγώνες της δεν μετράνε στην κατάταξη που στέλνει η Ομοσπονδία). `null` = δεν ορίζεται
+   * (`config.qualificationPlayed` λείπει) → η σελίδα δείχνει την κανονική κατάταξη.
+   */
+  qualificationStandings: Record<string, ComputedStandingRow[]> | null;
   /** Ρόστερ ανά ομάδα (κλειδί: documentId ομάδας) — «ποιοι αθλητές συμμετέχουν». */
   rosters: TeamRosters;
 };
@@ -691,6 +698,9 @@ const normalizeTeamMatchSet = (raw: unknown): TeamMatchSet | null => {
 };
 
 /** Mirrors admin computeTeamPointsFromBoardPoints (league points from board points). */
+/** Κλειδιά ομίλου που δηλώνουν τελική φάση (νοκ-άουτ) — δεν είναι όμιλοι βαθμολογίας. */
+const PLAYOFF_GROUP_KEYS = ["QF", "SF", "F", "PO"];
+
 export const computeTeamPointsFromBoardPoints = (boardPoints: number): number => {
   if (boardPoints > 4) return 2;
   if (boardPoints === 4) return 1;
@@ -1098,15 +1108,48 @@ export const fetchTeamTournamentDetail = async (
   // (π.χ. 2026 → «2026-2027»), με πτώση στη σεζόν που υπάρχει αν λείψει.
   const seasonLabel = summary.season ? `${summary.season}-${summary.season + 1}` : null;
   const rosters = await fetchTeamRosters(teamDocumentIds, seasonLabel);
+  // Η βαθμολογία βγαίνει ΜΟΝΟ από αγώνες ομίλων· τα play-off (QF/SF/F) δεν είναι όμιλος και
+  // θα πρόσθεταν πίνακα με 8 ομάδες στο μηδέν.
+  const groupStageMatches = matches.filter(
+    (m) => m.stage !== "ko" && !PLAYOFF_GROUP_KEYS.includes(m.groupKey ?? ""),
+  );
+  const standingsByGroup = computeStandingsByGroup(groupStageMatches, {
+    biathlon,
+    points: summary.config?.points as { win?: number; draw?: number; loss?: number } | undefined,
+    tiebreak: resolveTiebreakMode(summary.config),
+  });
+  const qualificationPlayed = toNumber(summary.config?.qualificationPlayed);
+  const qualificationStandings =
+    qualificationPlayed === null
+      ? null
+      : (() => {
+          // Ποιοι δεν προκρίθηκαν: η τελευταία ομάδα κάθε ομίλου με 8 ομάδες (υποβιβασμός).
+          // Οι αγώνες τους δεν μετράνε στην κατάταξη πριν τα play-off — αλλιώς οι υπόλοιπες
+          // θα είχαν 2 αγώνες λιγότερους από αυτές που έπαιξαν play-off.
+          const dropped = new Set<string>();
+          for (const group of groups) {
+            if (group.teams.length < 8) continue;
+            const list = standingsByGroup[group.groupKey] ?? [];
+            const last = list[list.length - 1];
+            if (last) dropped.add(last.teamName);
+          }
+          // ΔΕΝ κόβουμε με αριθμό αγωνιστικής: στους ομίλους των 7 ομάδων οι 12 αγώνες
+          // απλώνονται σε 14 αγωνιστικές (με ρεπό), άρα «round ≤ N» θα έκοβε κανονικούς αγώνες.
+          const kept = groupStageMatches.filter(
+            (m) => !dropped.has(m.homeTeamName) && !dropped.has(m.awayTeamName),
+          );
+          return computeStandingsByGroup(kept, {
+            biathlon,
+            points: summary.config?.points as { win?: number; draw?: number; loss?: number } | undefined,
+            tiebreak: resolveTiebreakMode(summary.config),
+          });
+        })();
   return {
     summary: { ...summary, teamCount: teamIds.size },
     groups,
     matches,
-    standingsByGroup: computeStandingsByGroup(matches, {
-      biathlon,
-      points: summary.config?.points as { win?: number; draw?: number; loss?: number } | undefined,
-      tiebreak: resolveTiebreakMode(summary.config),
-    }),
+    standingsByGroup,
+    qualificationStandings,
     rosters,
   };
 };

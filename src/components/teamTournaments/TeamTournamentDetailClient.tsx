@@ -27,6 +27,9 @@ import type { TournamentEventSummary } from "@/lib/tournaments";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { teamTournamentLabels, type LabelLocale } from "@/lib/teamTournamentLabels";
 
+/** Κλειδιά ομίλου που δηλώνουν τελική φάση (νοκ-άουτ) — δεν είναι όμιλοι βαθμολογίας. */
+const PLAYOFF_KEYS = ["QF", "SF", "F", "PO"];
+
 type Props = {
   detail: TeamTournamentDetail | null;
   title: string;
@@ -474,6 +477,13 @@ function KnockoutBracket({
             .filter((m) => m.groupKey === round.key)
             .sort((a, b) => (a.round ?? 0) - (b.round ?? 0));
           if (roundMatches.length === 0) return null;
+          // Σε ζευγάρια play-off (3 αγώνες εντός/εκτός/εντός) η ετικέτα πρέπει να είναι η ίδια
+          // για τους αγώνες ΤΟΥ ΙΔΙΟΥ ζευγαριού: QF1 ×3, QF2 ×3 … όχι QF1…QF12.
+          const pairIndex = new Map<string, number>();
+          roundMatches.forEach((m) => {
+            const key = [m.homeTeamName, m.awayTeamName].filter(Boolean).sort().join("|");
+            if (!pairIndex.has(key)) pairIndex.set(key, pairIndex.size);
+          });
           const isFinal = round.key === "F";
           return (
             <div key={round.key} className="flex flex-1 flex-col gap-3">
@@ -491,7 +501,10 @@ function KnockoutBracket({
                 {roundMatches.map((match, index) => (
                   <KoMatchCard
                     key={match.documentId || `${match.id}-${index}`}
-                    label={round.matchLabel(index)}
+                    label={round.matchLabel(
+                      pairIndex.get([match.homeTeamName, match.awayTeamName].filter(Boolean).sort().join("|")) ??
+                        index,
+                    )}
                     match={match}
                     summary={summary}
                     highlight={isFinal}
@@ -766,7 +779,7 @@ export function TeamTournamentDetailClient({
           numeric: true,
         }),
       ),
-    [groups],
+    [groups, matches],
   );
 
   const matchesByGroupKey = useMemo(() => {
@@ -816,10 +829,20 @@ export function TeamTournamentDetailClient({
     [matches],
   );
 
+  /**
+   * Πηγή για τη ΓΕΝΙΚΗ κατάταξη: όταν η διοργάνωση ορίζει `config.qualificationPlayed`, ο
+   * server έχει ήδη υπολογίσει κατάταξη μόνο με τις αγωνιστικές 1..N και χωρίς τις ομάδες
+   * που δεν προκρίθηκαν. Αλλιώς μένει η κανονική κατάταξη ανά όμιλο.
+   */
+  const generalByGroup = detail?.qualificationStandings ?? standingsByGroup;
+
   // Unified qualification ranking (all groups merged, CEB sort).
   const allStandingRows = useMemo(() => {
     const rows: (ComputedStandingRow & { groupPos?: number; groupKey?: string })[] = [];
-    Object.entries(standingsByGroup).forEach(([groupKey, list]) => {
+    // Τελική φάση: μόνο η Γενική κατάταξη μετράει — δεν είναι όμιλος βαθμολογίας και δεν
+    // πρέπει να εμφανιστεί ως πίνακας με 8 ομάδες στο μηδέν.
+    Object.entries(generalByGroup).forEach(([groupKey, list]) => {
+      if (PLAYOFF_KEYS.includes(groupKey)) return;
       // Standings are already sorted per group (CEB order) — groupPos = rank in group.
       list.forEach((r, idx) => {
         rows.push({ ...r, groupPos: idx + 1, groupKey });
@@ -834,7 +857,22 @@ export function TeamTournamentDetailClient({
       return true;
     });
     return unique;
-  }, [standingsByGroup]);
+  }, [generalByGroup]);
+
+  /**
+   * Η κατάταξη που δείχνει η «Γενική κατάταξη» όταν υπάρχει τελική φάση: μόνο οι ομάδες που
+   * προκρίθηκαν (όπως το επίσημο «Η ΚΑΤΑΤΑΞΗ ΓΙΑ ΤΑ PLAY OFF» της Ομοσπονδίας). Χωρίς τελική
+   * φάση μένουν όλες οι ομάδες.
+   */
+  const generalRows = useMemo(() => {
+    if (koMatches.length === 0) return allStandingRows;
+    const qualified = new Set<string>();
+    koMatches.forEach((m) => {
+      if (m.homeTeamName) qualified.add(m.homeTeamName);
+      if (m.awayTeamName) qualified.add(m.awayTeamName);
+    });
+    return allStandingRows.filter((row) => qualified.has(row.teamName));
+  }, [allStandingRows, koMatches]);
 
   // Τα στοιχεία που εμφανίζονται ως παστίλιες στο «Team tournament overview»
   // (ίδια λογική με το overview της ατομικής σελίδας).
@@ -1129,7 +1167,7 @@ export function TeamTournamentDetailClient({
                 δείχνουμε δεύτερη φορά. */}
             {sortedGroups.length > 1 ? (
               <QualificationRankingTable
-                rows={allStandingRows}
+                rows={generalRows}
                 groups={groups}
                 biathlon={biathlon}
                 qualifyingSpots={qualifyingSpots}
@@ -1155,7 +1193,7 @@ export function TeamTournamentDetailClient({
             {koMatches.length > 0 ? (
               <FinalStandingsTable
                 koMatches={koMatches}
-                qualifiedRows={allStandingRows}
+                qualifiedRows={generalRows}
               />
             ) : (
               <div className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
@@ -1186,7 +1224,7 @@ export function TeamTournamentDetailClient({
         {panel === "finals" ? (
           <div className="flex flex-col gap-6">
             {koMatches.length > 0 ? (
-              <FinalStandingsTable koMatches={koMatches} qualifiedRows={allStandingRows} />
+              <FinalStandingsTable koMatches={koMatches} qualifiedRows={generalRows} />
             ) : (
               <div className="rounded-[26px] border border-slate-200 bg-white px-6 py-8 text-sm text-slate-500">
                 Final standings will appear here once the Final Round is complete.
