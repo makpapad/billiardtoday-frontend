@@ -481,7 +481,9 @@ function KnockoutBracket({
           // για τους αγώνες ΤΟΥ ΙΔΙΟΥ ζευγαριού: QF1 ×3, QF2 ×3 … όχι QF1…QF12.
           const pairIndex = new Map<string, number>();
           roundMatches.forEach((m) => {
-            const key = [m.homeTeamName, m.awayTeamName].filter(Boolean).sort().join("|");
+            const names = [m.homeTeamName, m.awayTeamName].filter((n) => Boolean(n) && n !== "-");
+            if (names.length === 0) return; // κενός κόμβος (SF/F χωρίς ομάδες) → αρίθμηση με index
+            const key = names.sort().join("|");
             if (!pairIndex.has(key)) pairIndex.set(key, pairIndex.size);
           });
           const isFinal = round.key === "F";
@@ -502,8 +504,12 @@ function KnockoutBracket({
                   <KoMatchCard
                     key={match.documentId || `${match.id}-${index}`}
                     label={round.matchLabel(
-                      pairIndex.get([match.homeTeamName, match.awayTeamName].filter(Boolean).sort().join("|")) ??
-                        index,
+                      pairIndex.get(
+                        [match.homeTeamName, match.awayTeamName]
+                          .filter((n) => Boolean(n) && n !== "-")
+                          .sort()
+                          .join("|"),
+                      ) ?? index,
                     )}
                     match={match}
                     summary={summary}
