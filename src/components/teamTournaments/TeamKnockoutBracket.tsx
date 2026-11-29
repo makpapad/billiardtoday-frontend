@@ -48,7 +48,13 @@ type PairNode = {
   games: NormalizedTeamMatch[];
   homeWins: number;
   awayWins: number;
-  /** Σκορ σανίδων όταν υπάρχει ένας μόνο αγώνας. */
+  /** Συνολικοί πόντοι (καραμπόλες) της σειράς. */
+  homePoints: number;
+  awayPoints: number;
+  /** Συνολικές στεκιές της σειράς. */
+  homeInnings: number;
+  awayInnings: number;
+  /** Άθροισμα επιμέρους πόντων σανίδων (Επιμ.) — αυτό κρίνει τη σειρά. */
   homeBoardPoints: number;
   awayBoardPoints: number;
   hasResult: boolean;
@@ -99,25 +105,63 @@ function buildNodes(roundMatches: NormalizedTeamMatch[], def: RoundDef): PairNod
       if (!isDecided(game)) return;
       const hp = game.computed.homeBoardPoints;
       const ap = game.computed.awayBoardPoints;
-      if (hp > ap) homeWins += 1;
-      else if (ap > hp) awayWins += 1;
+      if (hp === ap) return;
+      // Οι νίκες μετράνε ΑΝΑ ΟΜΑΔΑ, όχι ανά πλευρά: στο μπαράζ η έδρα αλλάζει σε κάθε
+      // αγώνα (εντός/εκτός/εντός), άρα το «home» του δεύτερου αγώνα είναι η άλλη ομάδα.
+      const winner = hp > ap ? game.homeTeamName : game.awayTeamName;
+      if (winner === homeTeamName) homeWins += 1;
+      else if (winner === awayTeamName) awayWins += 1;
     });
 
     const decided = games.some(isDecided);
-    const winnerSide =
-      games.length > 1
+    // Μπαράζ 3 αγώνων (κανονισμός Β): προκρίνεται όποιος πάρει τις περισσότερες νίκες.
+    // Νοκ-άουτ 1 αγώνα: προκρίνεται ο νικητής του αγώνα (πόντοι σανίδων).
+    const series = games.length > 1;
+    // Τα αθροίσματα είναι ΑΝΑ ΟΜΑΔΑ: στο μπαράζ η έδρα αλλάζει, άρα το «home» κάθε αγώνα
+    // μπορεί να είναι η άλλη ομάδα.
+    const homePoints = games.reduce(
+      (sum, g) => sum + (g.homeTeamName === homeTeamName ? g.computed.homeTotalPoints : g.computed.awayTotalPoints),
+      0,
+    );
+    const awayPoints = games.reduce(
+      (sum, g) => sum + (g.homeTeamName === homeTeamName ? g.computed.awayTotalPoints : g.computed.homeTotalPoints),
+      0,
+    );
+    const homeInnings = games.reduce(
+      (sum, g) => sum + (g.homeTeamName === homeTeamName ? g.computed.homeTotalInnings : g.computed.awayTotalInnings),
+      0,
+    );
+    const awayInnings = games.reduce(
+      (sum, g) => sum + (g.homeTeamName === homeTeamName ? g.computed.awayTotalInnings : g.computed.homeTotalInnings),
+      0,
+    );
+    const homeBoardPoints = games.reduce(
+      (sum, g) => sum + (g.homeTeamName === homeTeamName ? g.computed.homeBoardPoints : g.computed.awayBoardPoints),
+      0,
+    );
+    const awayBoardPoints = games.reduce(
+      (sum, g) => sum + (g.homeTeamName === homeTeamName ? g.computed.awayBoardPoints : g.computed.homeBoardPoints),
+      0,
+    );
+    const winnerSide = !decided
+      ? null
+      : series
         ? homeWins > awayWins
           ? "home"
           : awayWins > homeWins
             ? "away"
             : null
-        : decided
-          ? (first?.computed.homeBoardPoints ?? 0) > (first?.computed.awayBoardPoints ?? 0)
+        : // Ενιαίος αγώνας: κρίνουν οι επιμέρους πόντοι σανίδων· σε ισοπαλία σανίδων
+          // (π.χ. ημιτελικός 4–4) κρίνουν οι συνολικοί πόντοι.
+          homeBoardPoints !== awayBoardPoints
+          ? homeBoardPoints > awayBoardPoints
             ? "home"
-            : (first?.computed.awayBoardPoints ?? 0) > (first?.computed.homeBoardPoints ?? 0)
-              ? "away"
-              : null
-          : null;
+            : "away"
+          : homePoints !== awayPoints
+            ? homePoints > awayPoints
+              ? "home"
+              : "away"
+            : null;
 
     return {
       id: `${def.key}-${pairIndex}`,
@@ -127,8 +171,12 @@ function buildNodes(roundMatches: NormalizedTeamMatch[], def: RoundDef): PairNod
       games,
       homeWins,
       awayWins,
-      homeBoardPoints: games.reduce((sum, g) => sum + g.computed.homeBoardPoints, 0),
-      awayBoardPoints: games.reduce((sum, g) => sum + g.computed.awayBoardPoints, 0),
+      homePoints,
+      awayPoints,
+      homeInnings,
+      awayInnings,
+      homeBoardPoints,
+      awayBoardPoints,
       hasResult: decided,
       winnerSide,
     };
@@ -137,8 +185,10 @@ function buildNodes(roundMatches: NormalizedTeamMatch[], def: RoundDef): PairNod
 
 function NodeCard({ node, isFinal }: { node: PairNode; isFinal: boolean }) {
   const placeholder = !node.homeTeamName && !node.awayTeamName;
+  const series = node.games.length > 1;
 
-  const row = (name: string, score: number, qualifies: boolean) => (
+  // Η κάρτα δείχνει ΣΥΝΟΛΙΚΟΥΣ πόντους/στεκιές της σειράς (όπως ζητήθηκε) — τίποτα άλλο.
+  const row = (name: string, points: number, innings: number, qualifies: boolean) => (
     <div className="flex items-center gap-2">
       <div
         className={clsx(
@@ -152,14 +202,15 @@ function NodeCard({ node, isFinal }: { node: PairNode; isFinal: boolean }) {
         {name || <span className="text-gray-400 dark:text-gray-500">—</span>}
       </div>
       <div
+        title="Συνολικοί πόντοι / στεκιές"
         className={clsx(
-          "w-[30px] shrink-0 text-right text-[13px] tabular-nums",
+          "w-[62px] shrink-0 text-right text-[11px] tabular-nums",
           qualifies
             ? "font-bold text-emerald-700 dark:text-emerald-400"
             : "font-semibold text-gray-500 dark:text-gray-400",
         )}
       >
-        {node.hasResult ? score : "–"}
+        {node.hasResult ? `${points}/${innings}` : "–"}
       </div>
     </div>
   );
@@ -173,20 +224,27 @@ function NodeCard({ node, isFinal }: { node: PairNode; isFinal: boolean }) {
           : "border-gray-200 dark:border-gray-700",
       )}
     >
-      <div
-        className={clsx(
-          "text-[10px] font-bold uppercase tracking-[0.16em]",
-          isFinal ? "text-amber-600 dark:text-amber-400" : "text-gray-400 dark:text-gray-500",
-        )}
-      >
-        {node.label}
+      <div className="flex items-baseline justify-between gap-1">
+        <span
+          className={clsx(
+            "text-[10px] font-bold uppercase tracking-[0.16em]",
+            isFinal ? "text-amber-600 dark:text-amber-400" : "text-gray-400 dark:text-gray-500",
+          )}
+        >
+          {node.label}
+        </span>
+        {series && node.hasResult ? (
+          <span className="text-[10px] font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+            {node.homeWins}–{node.awayWins}
+          </span>
+        ) : null}
       </div>
       {placeholder ? (
         <div className="text-[12px] text-gray-400 dark:text-gray-500">Νικητής προηγούμενου γύρου</div>
       ) : (
         <>
-          {row(node.homeTeamName, node.homeBoardPoints, node.winnerSide === "home")}
-          {row(node.awayTeamName, node.awayBoardPoints, node.winnerSide === "away")}
+          {row(node.homeTeamName, node.homePoints, node.homeInnings, node.winnerSide === "home")}
+          {row(node.awayTeamName, node.awayPoints, node.awayInnings, node.winnerSide === "away")}
         </>
       )}
     </div>
