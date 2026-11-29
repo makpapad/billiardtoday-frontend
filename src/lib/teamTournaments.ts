@@ -473,6 +473,11 @@ export const buildTeamTournamentSlug = (summary: TeamTournamentSummary): string 
   return summary.season ? `${base}-${summary.season}` : base;
 };
 
+/** «…-u21-2026» και «…-u21-2025-2026» → «…-u21»: παλιά URLs δεν πρέπει να σβήνονται όταν
+ * αλλάζει η μορφή της σεζόν (αριθμός → εύρος). */
+const stripSeasonSuffix = (slug: string): string =>
+  slug.replace(/-(19|20)\d{2}(?:-(19|20)\d{2})?$/, "");
+
 export const resolveTeamTournamentBySlug = async (
   slug: string,
 ): Promise<TeamTournamentSummary | null> => {
@@ -480,7 +485,12 @@ export const resolveTeamTournamentBySlug = async (
   if (!cleanSlug) return null;
 
   const all = await fetchTeamTournaments();
-  return all.find((s) => buildTeamTournamentSlug(s) === cleanSlug) ?? null;
+  const exact = all.find((s) => buildTeamTournamentSlug(s) === cleanSlug);
+  if (exact) return exact;
+
+  // Δεύτερη ευκαιρία χωρίς την κατάληξη σεζόν (η σελίδα κάνει 301 στο canonical).
+  const target = stripSeasonSuffix(cleanSlug);
+  return all.find((s) => stripSeasonSuffix(buildTeamTournamentSlug(s)) === target) ?? null;
 };
 
 /**
@@ -723,7 +733,10 @@ export const isForfeitBoard = (set: TeamMatchSet): boolean => {
   const away = set.awayPoints ?? 0;
   // Αρκεί Ο ΕΝΑΣ να λείπει: στην Πορτογαλία η απουσία δηλώνεται ως board 0-0 με
   // όνομα «FC» στη μία πλευρά, οπότε το παλιό «λείπουν και οι δύο» το έριχνε έξω.
-  return home === 0 && away === 0 && (!set.homePlayer || !set.awayPlayer);
+  if (home === 0 && away === 0 && (!set.homePlayer || !set.awayPlayer)) return true;
+  // Board «άνευ αγώνα» με ονόματα αλλά χωρίς νούμερα (Ελλάδα: το φύλλο γράφει «FF» ή
+  // δίνει 2-0 χωρίς πόντοι/στροφές). Χωρίς στροφές δεν παίχτηκε ποτέ σανίδα.
+  return home === 0 && away === 0 && (set.homeInnings ?? 0) === 0 && (set.awayInnings ?? 0) === 0;
 };
 
 /** Board χωρίς νούμερα αθλητών: 2-0 στον παρόντα, 8-0 στην ομάδα στους 4 αγώνες. */

@@ -742,7 +742,26 @@ export function TeamTournamentDetailClient({
 
   const sortedGroups = useMemo(
     () =>
-      [...groups].sort((a, b) =>
+      // Δύο εγγραφές με ίδιο groupKey (π.χ. παλιά «Α Γύρος» + νέος «1ος όμιλος»)
+      // θα έκαναν κάθε αγώνα του ομίλου να εμφανιστεί δύο φορές· κρατάμε ΜΙΑ ανά κλειδί.
+      [
+        ...Array.from(
+          groups
+            .reduce((map, group) => {
+              const key = String(group.groupKey ?? "").trim();
+              if (!key) return map;
+              const existing = map.get(key);
+              if (!existing) {
+                map.set(key, group);
+                return map;
+              }
+              const richer = (group.teams?.length ?? 0) > (existing.teams?.length ?? 0) ? group : existing;
+              map.set(key, richer);
+              return map;
+            }, new Map<string, (typeof groups)[number]>())
+            .values(),
+        ),
+      ].sort((a, b) =>
         String(a.groupKey).localeCompare(String(b.groupKey), undefined, {
           numeric: true,
         }),
