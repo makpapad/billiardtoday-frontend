@@ -75,3 +75,6 @@ scratch_cuescore/
 curl.err
 fed*.json
 team.html
+
+# local secrets / notes — never commit
+/docs/desk-password.txt
