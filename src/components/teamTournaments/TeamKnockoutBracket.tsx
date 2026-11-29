@@ -1,9 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { NormalizedTeamMatch, TeamTournamentSummary } from "@/lib/teamTournaments";
+import { TeamKnockoutMatchModal } from "./TeamKnockoutMatchModal";
 
 /**
  * Πυραμίδα (δέντρο) νοκ-άουτ για ομαδικά τουρνουά.
@@ -11,11 +12,15 @@ import type { NormalizedTeamMatch, TeamTournamentSummary } from "@/lib/teamTourn
  * Σχεδιάζεται με απόλυτη θέση + SVG connectors, όπως το `SingleElimBracket` των ατομικών
  * διοργανώσεων, ώστε το ομαδικό play-off να μη φαίνεται σαν τρεις άσχετες στήλες καρτών:
  * κάθε ζευγάρι ενώνεται με γραμμή με τον αγώνα στον επόμενο γύρο.
+ *
+ * Κάθε κόμβος δείχνει τους **συνολικούς πόντους και τις στεκιές** όλης της σειράς και με
+ * κλικ ανοίγει modal με τα αναλυτικά ανά αγώνα και ανά ζευγάρι αθλητών — ίδια εικόνα με τα
+ * αναλυτικά των ομίλων. Οι ομάδες που προκρίνονται γράφονται με πράσινα.
  */
 
-const COLUMN_WIDTH = 232;
-const COLUMN_GAP = 28;
-const MATCH_HEIGHT = 78;
+const COLUMN_WIDTH = 250;
+const COLUMN_GAP = 30;
+const MATCH_HEIGHT = 82;
 const MATCH_GAP = 16;
 const TOP_OFFSET = 44;
 const LEFT_GUTTER = 8;
@@ -131,18 +136,16 @@ function buildNodes(roundMatches: NormalizedTeamMatch[], def: RoundDef): PairNod
 }
 
 function NodeCard({ node, isFinal }: { node: PairNode; isFinal: boolean }) {
-  const series = node.games.length > 1;
-  const showScore = node.hasResult;
-  const homeScore = series ? node.homeWins : node.homeBoardPoints;
-  const awayScore = series ? node.awayWins : node.awayBoardPoints;
   const placeholder = !node.homeTeamName && !node.awayTeamName;
 
-  const row = (name: string, score: number, won: boolean, isTop: boolean) => (
+  const row = (name: string, score: number, qualifies: boolean) => (
     <div className="flex items-center gap-2">
       <div
         className={clsx(
-          "min-w-0 flex-1 truncate text-[12px]",
-          won ? "font-bold text-gray-900 dark:text-gray-50" : "font-medium text-gray-600 dark:text-gray-300",
+          "min-w-0 flex-1 truncate text-[12px] leading-tight",
+          qualifies
+            ? "font-bold text-emerald-700 dark:text-emerald-400"
+            : "font-medium text-gray-600 dark:text-gray-300",
         )}
         title={name}
       >
@@ -150,13 +153,14 @@ function NodeCard({ node, isFinal }: { node: PairNode; isFinal: boolean }) {
       </div>
       <div
         className={clsx(
-          "w-[34px] shrink-0 text-right text-[13px] tabular-nums",
-          won ? "font-bold text-gray-900 dark:text-gray-50" : "font-semibold text-gray-500 dark:text-gray-400",
+          "w-[30px] shrink-0 text-right text-[13px] tabular-nums",
+          qualifies
+            ? "font-bold text-emerald-700 dark:text-emerald-400"
+            : "font-semibold text-gray-500 dark:text-gray-400",
         )}
       >
-        {showScore ? score : "–"}
+        {node.hasResult ? score : "–"}
       </div>
-      {isTop ? null : null}
     </div>
   );
 
@@ -181,13 +185,8 @@ function NodeCard({ node, isFinal }: { node: PairNode; isFinal: boolean }) {
         <div className="text-[12px] text-gray-400 dark:text-gray-500">Νικητής προηγούμενου γύρου</div>
       ) : (
         <>
-          {row(node.homeTeamName, homeScore, node.winnerSide === "home", true)}
-          {row(node.awayTeamName, awayScore, node.winnerSide === "away", false)}
-          {series ? (
-            <div className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
-              Σειρά {node.homeWins}–{node.awayWins} · {node.games.length} αγώνες
-            </div>
-          ) : null}
+          {row(node.homeTeamName, node.homeBoardPoints, node.winnerSide === "home")}
+          {row(node.awayTeamName, node.awayBoardPoints, node.winnerSide === "away")}
         </>
       )}
     </div>
@@ -201,6 +200,8 @@ export function TeamKnockoutBracket({
   matches: NormalizedTeamMatch[];
   summary: TeamTournamentSummary | null;
 }) {
+  const [openNode, setOpenNode] = useState<PairNode | null>(null);
+
   const rounds = useMemo(
     () =>
       ROUNDS.map((def) => ({
@@ -261,7 +262,8 @@ export function TeamKnockoutBracket({
     TOP_OFFSET + Math.max(1, firstRoundCount) * BLOCK_HEIGHT + MATCH_HEIGHT - MATCH_GAP;
 
   return (
-    <div className="overflow-x-auto">
+    <>
+      <div className="overflow-x-auto">
       <div className="relative" style={{ width: totalWidth, minWidth: totalWidth, height: totalHeight }}>
         <svg
           className="pointer-events-none absolute inset-0 text-gray-300 dark:text-gray-600"
@@ -299,13 +301,16 @@ export function TeamKnockoutBracket({
             const pos = layout.get(node.id);
             if (!pos) return null;
             return (
-              <div
+              <button
                 key={node.id}
-                className="absolute"
+                type="button"
+                onClick={() => setOpenNode(node)}
+                className="absolute rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
                 style={{ left: pos.left, top: pos.top, width: COLUMN_WIDTH, height: MATCH_HEIGHT }}
+                aria-label={`${node.label}: ${node.homeTeamName} – ${node.awayTeamName}`}
               >
                 <NodeCard node={node} isFinal={round.def.key === "F"} />
-              </div>
+              </button>
             );
           }),
         )}
@@ -316,5 +321,16 @@ export function TeamKnockoutBracket({
         </div>
       ) : null}
     </div>
+    {openNode ? (
+      <TeamKnockoutMatchModal
+        nodeLabel={openNode.label}
+        homeTeamName={openNode.homeTeamName}
+        awayTeamName={openNode.awayTeamName}
+        games={openNode.games}
+        summary={summary}
+        onClose={() => setOpenNode(null)}
+      />
+    ) : null}
+  </>
   );
 }
