@@ -13,10 +13,10 @@ import type { NormalizedTeamMatch, TeamTournamentSummary } from "@/lib/teamTourn
  * κάθε ζευγάρι ενώνεται με γραμμή με τον αγώνα στον επόμενο γύρο.
  */
 
-const COLUMN_WIDTH = 268;
-const COLUMN_GAP = 44;
-const MATCH_HEIGHT = 84;
-const MATCH_GAP = 20;
+const COLUMN_WIDTH = 232;
+const COLUMN_GAP = 28;
+const MATCH_HEIGHT = 78;
+const MATCH_GAP = 16;
 const TOP_OFFSET = 44;
 const LEFT_GUTTER = 8;
 const BLOCK_HEIGHT = MATCH_HEIGHT + MATCH_GAP;
