@@ -27,6 +27,7 @@ import type { TournamentEventSummary } from "@/lib/tournaments";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { teamTournamentLabels, type LabelLocale } from "@/lib/teamTournamentLabels";
 
+import { TeamKnockoutBracket } from "./TeamKnockoutBracket";
 /** Κλειδιά ομίλου που δηλώνουν τελική φάση (νοκ-άουτ) — δεν είναι όμιλοι βαθμολογίας. */
 const PLAYOFF_KEYS = ["QF", "SF", "F", "PO"];
 
@@ -1185,7 +1186,7 @@ export function TeamTournamentDetailClient({
         {panel === "tournament" && detail !== null && stage === "final" && view === "matches" ? (
           <div className="flex flex-col gap-6">
             {koMatches.length > 0 ? (
-              <KnockoutBracket matches={koMatches} summary={summary} />
+              <TeamKnockoutBracket matches={koMatches} summary={summary} />
             ) : (
               <div className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
                 Final Round matches will appear here once the qualifications are complete.
