@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import {
   TeamMatchRow,
@@ -471,6 +472,8 @@ export function TeamGroupResults({
   standingsForGroup,
   summary,
   qualifyingSpots = 4,
+  initialRound = null,
+  roundHref,
 }: {
   groups: TeamGroup[];
   /** «all» = όλοι οι όμιλοι (boxes ανά όμιλο) — αλλιώς ένας όμιλος (γραμμές ανά αγωνιστική). */
@@ -481,6 +484,14 @@ export function TeamGroupResults({
   summary: TeamTournamentSummary | null;
   /** Πόσες θέσεις κάθε ομίλου προκρίνονται — από τη διοργάνωση (`config.qualifyPerGroup`). */
   qualifyingSpots?: number;
+  /** Αγωνιστική από το URL (`/round/5`) — υπερισχύει της προεπιλογής «τελευταία παιγμένη». */
+  initialRound?: number | null;
+  /**
+   * Σύνδεσμος για κάθε αγωνιστική (`/tournaments/team/<slug>/round/5`).
+   * Όταν δίνεται, τα νούμερα γίνονται πραγματικά <a href> — έτσι κάθε αγωνιστική
+   * έχει δικό της URL και η Google τη βρίσκει χωρίς να πατάει κουμπιά.
+   */
+  roundHref?: (round: number) => string | null;
 }) {
   const multiGroup = groups.length > 1;
   const nameVariant: NameVariant = summary?.nameVariant ?? "international";
@@ -561,7 +572,7 @@ export function TeamGroupResults({
   }, [rounds]);
 
   /** Ποια αγωνιστική δείχνεται τώρα — μία τη φορά. */
-  const [selectedRound, setSelectedRound] = useState<number | null>(null);
+  const [selectedRound, setSelectedRound] = useState<number | null>(initialRound);
   const activeRound = selectedRound ?? defaultRound;
 
   // Αν αλλάξει όμιλος/δεδομένα και η επιλεγμένη αγωνιστική δεν υπάρχει πια → προεπιλογή.
@@ -710,26 +721,44 @@ export function TeamGroupResults({
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {rounds.map((entry) => {
                 const isActive = entry.round === activeRound;
+                const roundClassName = clsx(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11.5px] font-extrabold tabular-nums transition",
+                  entry.hasResults
+                    ? "bg-[#ffc000] text-slate-950 ring-1 ring-slate-950/70"
+                    : "bg-slate-950 text-white ring-1 ring-slate-950/70",
+                  isActive
+                    ? "ring-2 ring-sky-500 ring-offset-2 ring-offset-white"
+                    : "hover:scale-105",
+                );
+                const roundTitle = entry.hasResults
+                  ? labels.roundTipPlayed(entry.round, entry.played, entry.total)
+                  : labels.roundTipNotPlayed(entry.round);
+                const href = roundHref?.(entry.round) ?? null;
+
+                // Με `roundHref` το νούμερο είναι πραγματικός σύνδεσμος (crawlable URL)·
+                // χωρίς αυτό μένει κουμπί, όπως πριν.
+                if (href) {
+                  return (
+                    <Link
+                      key={entry.round}
+                      href={href}
+                      aria-current={isActive ? "page" : undefined}
+                      title={roundTitle}
+                      className={roundClassName}
+                    >
+                      {entry.round}
+                    </Link>
+                  );
+                }
+
                 return (
                   <button
                     key={entry.round}
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setSelectedRound(entry.round)}
-                    title={
-                      entry.hasResults
-                        ? labels.roundTipPlayed(entry.round, entry.played, entry.total)
-                        : labels.roundTipNotPlayed(entry.round)
-                    }
-                    className={clsx(
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11.5px] font-extrabold tabular-nums transition",
-                      entry.hasResults
-                        ? "bg-[#ffc000] text-slate-950 ring-1 ring-slate-950/70"
-                        : "bg-slate-950 text-white ring-1 ring-slate-950/70",
-                      isActive
-                        ? "ring-2 ring-sky-500 ring-offset-2 ring-offset-white"
-                        : "hover:scale-105",
-                    )}
+                    title={roundTitle}
+                    className={roundClassName}
                   >
                     {entry.round}
                   </button>

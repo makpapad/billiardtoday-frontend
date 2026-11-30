@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { TeamTournamentDetailClient } from "@/components/teamTournaments/TeamTournamentDetailClient";
-import { DataMethodologyNote } from "@/components/public/DataMethodologyNote";
-import { TeamTournamentSeoSection } from "@/components/public/TeamTournamentSeoSection";
-import { federationWebsiteCredit } from "@/lib/dataSource";
+
+import { TeamTournamentPage } from "@/components/teamTournaments/TeamTournamentPage";
+import { buildPageMetadata } from "@/lib/pageMetadata";
 import {
   buildTeamTournamentSlug,
-  fetchTeamTournamentDetail,
   resolveTeamTournamentBySlug,
 } from "@/lib/teamTournaments";
-import { resolveTournamentEventSummary } from "@/lib/tournaments";
-import { buildPageMetadata } from "@/lib/pageMetadata";
 
 // Ζωντανό render: το κύριο component διαβάζει `useSearchParams()`, άρα σε static/ISR
 // το HTML θα έβγαινε κενό (CSR bailout). Το SEO περιεχόμενο χάνεται — μένει dynamic.
-
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -30,48 +24,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       path: `/tournaments/team/${slug}`,
     });
   }
+  // Canonical ΠΑΝΤΑ στη σωστή μορφή του slug — ακόμη κι αν κάποιος φτάσει με παλιό.
+  const canonicalSlug = buildTeamTournamentSlug(summary);
   return buildPageMetadata({
     title: summary.title,
     description: `Team tournament ${summary.title}${
       summary.divisionName ? ` — ${summary.divisionName}` : ""
     }: groups, matches, and standings.`,
-    path: `/tournaments/team/${slug}`,
+    path: `/tournaments/team/${canonicalSlug}`,
   });
 }
 
-export default async function TeamTournamentPage({ params }: Props) {
+export default async function TeamTournamentPageRoute({ params }: Props) {
   const { slug } = await params;
-  const summary = await resolveTeamTournamentBySlug(slug);
-
-  if (!summary) {
-    notFound();
-  }
-
-  const detail = await fetchTeamTournamentDetail(summary.documentId);
-  const eventSummary = await resolveTournamentEventSummary(slug);
-  const canonicalSlug = buildTeamTournamentSlug(summary);
-  const isCanonical = slug === canonicalSlug;
-
-  return (
-    <>
-      <TeamTournamentDetailClient
-        detail={detail}
-        title={summary.title}
-        eventSummary={eventSummary}
-        canonicalSlug={canonicalSlug}
-        slugIsCanonical={isCanonical}
-      />
-      {/* Σημείωση μεθοδολογίας: κάτω από τα αποτελέσματα, πάνω από το SEO block. */}
-      <div className="px-4 pb-2">
-        <div className="mx-auto max-w-6xl">
-          <DataMethodologyNote
-            source={federationWebsiteCredit(detail?.summary?.federation ?? summary.federation)}
-            locale={detail?.summary?.labelLocale ?? summary.labelLocale}
-          />
-        </div>
-      </div>
-      {/* Server-rendered ομάδες/ρόστερ: το tabbed UI δεν έβγαζε αθλητές στο HTML. */}
-      {detail ? <TeamTournamentSeoSection detail={detail} /> : null}
-    </>
-  );
+  return <TeamTournamentPage slug={slug} />;
 }

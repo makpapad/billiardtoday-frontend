@@ -241,12 +241,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // μόνο εκείνη — αλλιώς δύο URLs για μία διοργάνωση.
     ...teamTournaments
       .filter((teamTournament) => !teamDocIdsCoveredByBiathlonEvent.has(teamTournament.documentId))
-      .map((teamTournament) =>
-        sitemapEntry(`/tournaments/team/${buildTeamTournamentSlug(teamTournament)}`, {
-          changeFrequency: "weekly",
-          priority: 0.6,
-        }),
-      ),
+      .flatMap((teamTournament) => {
+        const slug = buildTeamTournamentSlug(teamTournament);
+        // Οι καρτέλες της διοργάνωσης είναι ξεχωριστές σελίδες με δικό τους περιεχόμενο
+        // (τελική κατάταξη, ομάδες/ρόστερ, στατιστικά, πρόγραμμα, πληροφορίες).
+        // Οι αγωνιστικές (/round/N) δεν μπαίνουν εδώ — ανακαλύπτονται από τους συνδέσμους
+        // της σελίδας, ώστε το sitemap να μη χρειάζεται ένα API call ανά διοργάνωση.
+        const tabs = ["", "/standings", "/teams", "/statistics", "/timetable", "/info"];
+        return tabs.map((tab) =>
+          sitemapEntry(`/tournaments/team/${slug}${tab}`, {
+            changeFrequency: "weekly",
+            priority: tab === "" ? 0.6 : 0.5,
+          }),
+        );
+      }),
     ...newsArticles.map((article) =>
       sitemapEntry(`/news/${article.slug}`, {
         changeFrequency: "monthly",

@@ -37,12 +37,22 @@ type Props = {
   eventSummary?: TournamentEventSummary | null;
   canonicalSlug: string;
   slugIsCanonical: boolean;
+  /**
+   * Βάση των καρτελών (`/tournaments/team/<slug>`). Όταν δίνεται, το μενού του hero
+   * γίνεται πραγματικοί σύνδεσμοι: κάθε καρτέλα και κάθε αγωνιστική έχει δικό της URL,
+   * οπότε η Google τα ανακαλύπτει χωρίς να πατάει κουμπιά.
+   */
+  basePath?: string | null;
+  initialPanel?: PanelKey;
+  initialStage?: StageKey;
+  initialView?: ViewKey;
+  initialRound?: number | null;
 };
 
-type StageKey = "qualifications" | "final";
-type ViewKey = "matches" | "ranking";
+export type StageKey = "qualifications" | "final";
+export type ViewKey = "matches" | "ranking";
 /** Τα πλαίσια του hero menu — ίδια λογική με τη σελίδα ατομικού τουρνουά. */
-type PanelKey = "tournament" | "timetable" | "stats" | "finals" | "participants" | "info";
+export type PanelKey = "tournament" | "timetable" | "stats" | "finals" | "participants" | "info";
 
 const formatSeason = (season: number | null): string | null => {
   if (season === null || !Number.isFinite(season)) return null;
@@ -659,14 +669,39 @@ export function TeamTournamentDetailClient({
   eventSummary = null,
   canonicalSlug,
   slugIsCanonical,
+  basePath = null,
+  initialPanel = "tournament",
+  initialStage = "qualifications",
+  initialView = "matches",
+  initialRound = null,
 }: Props) {
-  const [stage, setStage] = useState<StageKey>("qualifications");
-  const [view, setView] = useState<ViewKey>("matches");
-  const [panel, setPanel] = useState<PanelKey>("tournament");
+  const [stage, setStage] = useState<StageKey>(initialStage);
+  const [view, setView] = useState<ViewKey>(initialView);
+  const [panel, setPanel] = useState<PanelKey>(initialPanel);
   /** Ο επιλεγμένος όμιλος στα αποτελέσματα — προεπιλογή ο 1ος όμιλος. */
   const [activeGroupKey, setActiveGroupKey] = useState<string | null>(null);
   /** Η ομάδα της οποίας οι αθλητές δείχνονται στην καρτέλα «Συμμετοχές» (null = κλειστό). */
   const [rosterTeam, setRosterTeam] = useState<TeamEntity | null>(null);
+
+  /**
+   * Οι καρτέλες του hero ως URL. Μόνο όταν υπάρχει `basePath` (δηλαδή σελίδα
+   * διοργάνωσης)· αλλιώς επιστρέφει null και το κουμπί μένει button.
+   */
+  const panelHref = (key: PanelKey): string | null => {
+    if (!basePath) return null;
+    const suffix: Record<PanelKey, string> = {
+      tournament: "",
+      timetable: "/timetable",
+      stats: "/statistics",
+      finals: "/standings",
+      participants: "/teams",
+      info: "/info",
+    };
+    return `${basePath}${suffix[key]}`;
+  };
+
+  /** Σύνδεσμος ανά αγωνιστική — κάθε γύρος έχει δικό του URL. */
+  const roundHref = basePath ? (round: number) => `${basePath}/round/${round}` : undefined;
 
   const summary = detail?.summary ?? null;
   // Πόσες θέσεις κάθε ομίλου περνούν στην τελική φάση: από την εφαρμογή της ομοσπονδίας
@@ -967,36 +1002,42 @@ export function TeamTournamentDetailClient({
                     iconSrc="/icons%20webp/Tournament1.webp"
                     active={panel === "tournament"}
                     onClick={() => setPanel("tournament")}
+                    href={panelHref("tournament")}
                   />
                   <HeroMenuButton
                     label="Time Table"
                     iconSrc="/icons%20webp/schedule1.webp"
                     active={panel === "timetable"}
                     onClick={() => setPanel("timetable")}
+                    href={panelHref("timetable")}
                   />
                   <HeroMenuButton
                     label="Statistics"
                     iconSrc="/icons%20webp/stats1.webp"
                     active={panel === "stats"}
                     onClick={() => setPanel("stats")}
+                    href={panelHref("stats")}
                   />
                   <HeroMenuButton
                     label="Final standings"
                     iconSrc="/icons%20webp/finalrank1.webp"
                     active={panel === "finals"}
                     onClick={() => setPanel("finals")}
+                    href={panelHref("finals")}
                   />
                   <HeroMenuButton
                     label="Participants"
                     iconSrc="/icons%20webp/participants1.webp"
                     active={panel === "participants"}
                     onClick={() => setPanel("participants")}
+                    href={panelHref("participants")}
                   />
                   <HeroMenuButton
                     label="Info"
                     iconSrc="/icons%20webp/info.webp"
                     active={panel === "info"}
                     onClick={() => setPanel("info")}
+                    href={panelHref("info")}
                   />
                 </div>
               </div>
@@ -1150,6 +1191,8 @@ export function TeamTournamentDetailClient({
                   resolveStandingRows(group, standingsByGroup[group.groupKey] ?? [])
                 }
                 summary={summary}
+                initialRound={initialRound}
+                roundHref={roundHref}
               />
             )}
           </div>
