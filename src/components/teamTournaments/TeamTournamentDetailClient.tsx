@@ -693,7 +693,7 @@ export function TeamTournamentDetailClient({
       tournament: "",
       timetable: "/timetable",
       stats: "/statistics",
-      finals: null,
+      finals: "/standings",
       participants: "/teams",
       info: "/info",
     };
