@@ -223,13 +223,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     ...publicEvents
       .filter((event) => event.href && !eventsRedirectingToTeam.has(event.documentId))
-      .map((event) =>
-        sitemapEntry(event.href as string, {
-          changeFrequency: event.endDate ? "monthly" : "daily",
-          priority: event.endDate ? 0.6 : 0.8,
-          lastModified: toLastModified(event.updatedAt),
-        }),
-      ),
+      .flatMap((event) => {
+        const href = event.href as string;
+        // Οι καρτέλες έχουν δικό τους URL (βλ. `src/app/tournaments/[slug]/*`).
+        // Το `/gallery` μπαίνει πάντα: η σελίδα δείχνει καθαρά «δεν υπάρχουν
+        // φωτογραφίες ακόμη» και γεμίζει μόνη της μόλις ανέβει υλικό.
+        const tabs = ["/timetable", "/standings", "/participants", "/gallery", "/info"];
+        return [
+          sitemapEntry(href, {
+            changeFrequency: event.endDate ? "monthly" : "daily",
+            priority: event.endDate ? 0.6 : 0.8,
+            lastModified: toLastModified(event.updatedAt),
+          }),
+          ...tabs.map((tab) =>
+            sitemapEntry(`${href}${tab}`, {
+              changeFrequency: event.endDate ? "monthly" : "daily",
+              priority: 0.5,
+              lastModified: toLastModified(event.updatedAt),
+            }),
+          ),
+        ];
+      }),
     ...rankingSeries.map((series) =>
       sitemapEntry(`/rankings/${series.slug}`, {
         changeFrequency: "weekly",

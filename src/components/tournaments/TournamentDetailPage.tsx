@@ -8341,6 +8341,7 @@ export function TournamentDetailPage({
         iconSrc="/icons%20webp/Tournament1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "stages"}
         onClick={switchToTournament}
+        href={panelBasePath}
       />
       <HeroMenuButton
         label="Time Table"
@@ -8357,6 +8358,7 @@ export function TournamentDetailPage({
         iconSrc="/icons%20webp/finalrank1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "finals"}
         onClick={openFinalStandings}
+        href={panelBasePath ? `${panelBasePath}/standings` : null}
       />
       <HeroMenuButton
         label="Photo gallery"
@@ -8366,6 +8368,7 @@ export function TournamentDetailPage({
           setTournamentPanelMode("gallery");
           setActiveView("tournament");
         }}
+        href={panelBasePath ? `${panelBasePath}/gallery` : null}
       />
       {relatedNewsCount > 0 ? (
         /* Άρθρα για τη διοργάνωση: emoji αντί εικονιδίου (δεν υπάρχει news icon στο
@@ -8390,6 +8393,7 @@ export function TournamentDetailPage({
           setTournamentPanelMode("participants");
           setActiveView("tournament");
         }}
+        href={panelBasePath ? `${panelBasePath}/participants` : null}
       />
       {hasInfoContent ? (
         <HeroMenuButton
@@ -8400,6 +8404,7 @@ export function TournamentDetailPage({
             setTournamentPanelMode("info");
             setActiveView("tournament");
           }}
+          href={panelBasePath ? `${panelBasePath}/info` : null}
         />
       ) : null}
       {/* Ειδοποιήσεις: ΤΕΛΕΥΤΑΙΟ κουμπί, ώστε η σειρά των υπόλοιπων να μη μετακινηθεί. */}
