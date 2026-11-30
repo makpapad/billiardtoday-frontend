@@ -22,5 +22,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TeamTournamentStandingsPage({ params }: Props) {
   const { slug } = await params;
-  return <TeamTournamentPage slug={slug} initialPanel="finals" />;
+  // Ο πίνακας βαθμολογίας των ομίλων — όχι το (συχνά κενό) πλαίσιο «Final standings»,
+  // που γεμίζει μόνο όταν ολοκληρωθεί η τελική φάση.
+  return (
+    <TeamTournamentPage slug={slug} initialPanel="tournament" initialView="ranking" />
+  );
 }

@@ -19,7 +19,7 @@ export type TeamTournamentTab =
 
 const TAB_LABEL: Record<TeamTournamentTab, string> = {
   round: "Round",
-  standings: "Final standings",
+  standings: "standings",
   teams: "Teams & squads",
   statistics: "Statistics",
   timetable: "Time table",
@@ -50,7 +50,7 @@ export function buildTeamTournamentTabMetadata({
   }
 
   const description: Record<Exclude<TeamTournamentTab, "round">, string> = {
-    standings: `Final standings of ${title}${division}: positions, points, average and goal difference for every team.`,
+    standings: `League table of ${title}${division}: positions, points, average and matches played for every team.`,
     teams: `Every team and squad of ${title}${division} with the full player rosters.`,
     statistics: `Team and player statistics of ${title}${division}: averages, best runs and match records.`,
     timetable: `Schedule of ${title}${division}: when each match is played, by round and table.`,

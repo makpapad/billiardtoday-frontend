@@ -689,15 +689,17 @@ export function TeamTournamentDetailClient({
    */
   const panelHref = (key: PanelKey): string | null => {
     if (!basePath) return null;
-    const suffix: Record<PanelKey, string> = {
+    const suffix: Record<PanelKey, string | null> = {
       tournament: "",
       timetable: "/timetable",
       stats: "/statistics",
-      finals: "/standings",
+      finals: null,
       participants: "/teams",
       info: "/info",
     };
-    return `${basePath}${suffix[key]}`;
+    const tab = suffix[key];
+    // `null` → η καρτέλα μένει κουμπί (π.χ. «Final standings», που δεν έχει δικό του URL).
+    return tab === null ? null : `${basePath}${tab}`;
   };
 
   /** Σύνδεσμος ανά αγωνιστική — κάθε γύρος έχει δικό του URL. */
