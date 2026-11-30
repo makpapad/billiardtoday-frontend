@@ -109,6 +109,14 @@ type Props = {
   /** Πόσα άρθρα αναφέρουν τη διοργάνωση. >0 → εμφανίζεται το 📰 κουμπί στο hero
    *  που ανοίγει την καρτέλα «Tournament news». */
   relatedNewsCount?: number;
+  /** Με ποια καρτέλα ανοίγει η σελίδα (π.χ. `/timetable` → `timetable`). */
+  initialPanel?: "stages" | "finals" | "gallery" | "timetable" | "participants" | "info" | "news";
+  /**
+   * Βάση για τα URL των καρτελών (`/tournaments/<slug>`). Όταν δίνεται, το κουμπί
+   * «Time Table» γίνεται πραγματικός σύνδεσμος, ώστε η Google να φτάνει στη σελίδα
+   * χωρίς κλικ σε JavaScript κουμπί.
+   */
+  panelBasePath?: string | null;
 };
 
 type TournamentLiveScreen = {
@@ -1849,6 +1857,8 @@ export function TournamentDetailPage({
   stageChart = null,
   newsSection = null,
   relatedNewsCount = 0,
+  initialPanel = "stages",
+  panelBasePath = null,
 }: Props) {
   const hasInfoDescription =
     typeof summary.description === "string" && summary.description.trim().length > 0;
@@ -2075,7 +2085,7 @@ export function TournamentDetailPage({
   );
   const [tournamentPanelMode, setTournamentPanelMode] = useState<
     "stages" | "finals" | "gallery" | "timetable" | "participants" | "info" | "news"
-  >("stages");
+  >(initialPanel);
   const [timetableViewMode, setTimetableViewMode] = useState<
     "matches" | "training"
   >("matches");
@@ -8340,6 +8350,7 @@ export function TournamentDetailPage({
           setTournamentPanelMode("timetable");
           setActiveView("tournament");
         }}
+        href={panelBasePath ? `${panelBasePath}/timetable` : null}
       />
       <HeroMenuButton
         label="Final standings"
