@@ -4,6 +4,7 @@ import {
   buildTournamentDescription,
   buildTournamentSeoTitle,
 } from "@/lib/tournamentSeo";
+import { detectLanguage, toOpenGraphLocale } from "@/lib/pageLanguage";
 import { buildOpenGraphImage, toAbsoluteUrl } from "@/lib/socialMetadata";
 
 const LONGONI_U21_SLUG = "longoni-next-gen-grand-prix-3-cushion-u21-2026";
@@ -118,7 +119,10 @@ export function buildTournamentShareMetadata(
     },
     openGraph: {
       type: "website",
-      locale: "el_GR",
+      // Η γλώσσα βγαίνει από τον τίτλο/περιγραφή του τουρνουά: τα ελληνικά club
+      // tournaments της ΕΟΑΑ δηλώνονται el_GR, τα διεθνή en_US. Πριν, ΟΛΑ τα
+      // τουρνουά δήλωναν el_GR — λάθος σήμα για τα 400+ διεθνή.
+      locale: toOpenGraphLocale(detectLanguage(summary.title, summary.description)),
       siteName: "Billiard Today",
       title: ogTitle,
       description: ogDescription,

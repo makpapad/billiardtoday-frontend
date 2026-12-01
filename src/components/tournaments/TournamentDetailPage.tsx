@@ -15,6 +15,7 @@ import {
   HeroMenuHelpStrip,
 } from "@/components/tournaments/HeroMenuHelp";
 import { TournamentFollowButton } from "@/components/tournaments/TournamentFollowButton";
+import { usePageLabels } from "@/contexts/PageLanguageContext";
 import { LiveScoreBoardCard } from "@/components/LiveScoreBoardCard";
 import {
   LiveStatsHighlightModal,
@@ -1860,6 +1861,8 @@ export function TournamentDetailPage({
   initialPanel = "stages",
   panelBasePath = null,
 }: Props) {
+  /** Ετικέτες μενού στη γλώσσα της σελίδας (ελληνικό τουρνουά → «Πρόγραμμα» κ.λπ.). */
+  const labels = usePageLabels();
   const hasInfoDescription =
     typeof summary.description === "string" && summary.description.trim().length > 0;
   /**
@@ -8361,7 +8364,7 @@ export function TournamentDetailPage({
         href={externalLiveTablesHref}
       />
       <HeroMenuButton
-        label="Tournament"
+        label={labels.tournament}
         iconSrc="/icons%20webp/Tournament1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "stages"}
         onClick={switchToTournament}
@@ -8369,7 +8372,7 @@ export function TournamentDetailPage({
         hrefMode="state"
       />
       <HeroMenuButton
-        label="Time Table"
+        label={labels.timetable}
         iconSrc="/icons%20webp/schedule1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "timetable"}
         onClick={() => {
@@ -8380,7 +8383,7 @@ export function TournamentDetailPage({
         hrefMode="state"
       />
       <HeroMenuButton
-        label="Final standings"
+        label={labels.standings}
         iconSrc="/icons%20webp/finalrank1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "finals"}
         onClick={openFinalStandings}
@@ -8388,7 +8391,7 @@ export function TournamentDetailPage({
         hrefMode="state"
       />
       <HeroMenuButton
-        label="Photo gallery"
+        label={labels.gallery}
         iconSrc="/icons%20webp/photo%20gallery1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "gallery"}
         onClick={() => {
@@ -8414,7 +8417,7 @@ export function TournamentDetailPage({
         />
       ) : null}
       <HeroMenuButton
-        label="Participants"
+        label={labels.participants}
         iconSrc="/icons%20webp/participants1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "participants"}
         onClick={() => {
@@ -8426,7 +8429,7 @@ export function TournamentDetailPage({
       />
       {hasInfoContent ? (
         <HeroMenuButton
-          label="Info"
+          label={labels.info}
           iconSrc="/icons%20webp/info.webp"
           active={activeView === "tournament" && tournamentPanelMode === "info"}
           onClick={() => {

@@ -22,6 +22,9 @@ import {
 } from "@/lib/teamTournaments";
 import { buildTournamentSlug, resolveTournamentEventSummary } from "@/lib/tournaments";
 import { buildTournamentStructuredData } from "@/lib/tournamentStructuredData";
+import { detectLanguage } from "@/lib/pageLanguage";
+import { PageLanguageProvider } from "@/contexts/PageLanguageContext";
+import { HtmlLangSync } from "@/components/HtmlLangSync";
 
 /**
  * Το σώμα της σελίδας ατομικού τουρνουά — ένα σημείο για την κύρια σελίδα και τις
@@ -128,6 +131,18 @@ export async function TournamentPageShell({
     }).catch(() => []),
   ]);
 
+  /**
+   * Γλώσσα σελίδας από το ΟΡΑΤΟ κείμενο του τουρνουά (τίτλος, περιγραφή, τόπος).
+   * Τα ελληνικά club tournaments της ΕΟΑΑ έχουν ελληνικούς τίτλους και περιγραφή,
+   * άρα δηλώνονται `el` — πριν δήλωναν `en` σε όλο το site.
+   */
+  const language = detectLanguage(
+    summary.title,
+    summary.description,
+    summary.venueName,
+    summary.venueCity,
+  );
+
   return (
     <CmsPageShell settings={settings} appearance={appearance}>
       <script
@@ -136,6 +151,8 @@ export async function TournamentPageShell({
           __html: JSON.stringify(buildTournamentStructuredData(summary)),
         }}
       />
+      <PageLanguageProvider language={language}>
+      <HtmlLangSync />
       <TournamentDetailPage
         summary={summary}
         initialEventData={null}
@@ -169,6 +186,7 @@ export async function TournamentPageShell({
         }
         newsSection={<TournamentNewsSection articles={relatedNews} />}
       />
+      </PageLanguageProvider>
     </CmsPageShell>
   );
 }

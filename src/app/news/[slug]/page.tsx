@@ -5,6 +5,9 @@ import { buildCmsMetadata } from "@/lib/cms/metadata";
 import { getCmsAppearance, getCmsSiteSettings } from "@/lib/cms/strapi";
 import { getNewsArticleBySlug } from "@/lib/cms/news";
 import { toPlainText } from "@/lib/richText";
+import { detectLanguage, toOpenGraphLocale } from "@/lib/pageLanguage";
+import { PageLanguageProvider } from "@/contexts/PageLanguageContext";
+import { HtmlLangSync } from "@/components/HtmlLangSync";
 import { SITE_URL } from "@/lib/socialMetadata";
 
 // ISR: το HTML σερβίρεται από cache (πριν: no-store σε κάθε αίτημα).
@@ -29,6 +32,14 @@ export async function generateMetadata({
   if (!page) return {};
 
   const articlePage = page;
+  /** Η γλώσσα βγαίνει από το ΟΡΑΤΟ κείμενο (τίτλος/σύνοψη/σώμα), όχι από το slug. */
+  const language = detectLanguage(
+    articlePage.title,
+    articlePage.summary,
+    articlePage.sections
+      .map((section) => ("content" in section ? String(section.content || "") : ""))
+      .join(" "),
+  );
 
   const metadata = buildCmsMetadata({
     page: articlePage,
@@ -49,6 +60,8 @@ export async function generateMetadata({
       ...metadata.openGraph,
       type: "article",
       title: articleTitle,
+      // Χωρίς αυτό, ελληνικό άρθρο δηλώνει `en_US` στο Facebook/Google.
+      locale: toOpenGraphLocale(language),
     },
     twitter: {
       ...metadata.twitter,
@@ -79,6 +92,14 @@ export default async function NewsArticlePage({
    * Η Google απορρίπτει Article όπου `dateModified` < `datePublished` — και ζωντανά
    * συνέβαινε (…07.077Z πριν το …07.110Z). Κρατάμε τη νωρίτερη ως δημοσίευση.
    */
+  const language = detectLanguage(
+    page.title,
+    page.summary,
+    page.sections
+      .map((section) => ("content" in section ? String(section.content || "") : ""))
+      .join(" "),
+  );
+
   const publishedAt = page.publishedAt || page.updatedAt || undefined;
   const modifiedRaw = page.updatedAt || page.publishedAt || undefined;
   const dateModified =
@@ -93,6 +114,7 @@ export default async function NewsArticlePage({
     dateModified: dateModified,
     image: page.coverImage?.url ? [page.coverImage.url] : undefined,
     mainEntityOfPage: `${SITE_URL}/news/${page.slug}`,
+    inLanguage: language === "el" ? "el-GR" : "en",
     author: {
       "@type": "Organization",
       name: "Billiard Today",
@@ -116,7 +138,10 @@ export default async function NewsArticlePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
-      <CmsPageView page={page} settings={settings} appearance={appearance} pageTitle={page.title} />
+      <PageLanguageProvider language={language}>
+        <HtmlLangSync />
+        <CmsPageView page={page} settings={settings} appearance={appearance} pageTitle={page.title} />
+      </PageLanguageProvider>
     </>
   );
 }
