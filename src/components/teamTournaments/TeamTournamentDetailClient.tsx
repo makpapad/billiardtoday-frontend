@@ -54,6 +54,16 @@ export type ViewKey = "matches" | "ranking";
 /** Τα πλαίσια του hero menu — ίδια λογική με τη σελίδα ατομικού τουρνουά. */
 export type PanelKey = "tournament" | "timetable" | "stats" | "finals" | "participants" | "info";
 
+/** Κατάληξη URL κάθε καρτέλας· `null` = χωρίς δικό του URL. */
+const PANEL_SUFFIX: Record<PanelKey, string | null> = {
+  tournament: "",
+  timetable: "/timetable",
+  stats: "/statistics",
+  finals: "/standings",
+  participants: "/teams",
+  info: "/info",
+};
+
 const formatSeason = (season: number | null): string | null => {
   if (season === null || !Number.isFinite(season)) return null;
   return `${season}-${(season + 1) % 100}`;
@@ -684,20 +694,28 @@ export function TeamTournamentDetailClient({
   const [rosterTeam, setRosterTeam] = useState<TeamEntity | null>(null);
 
   /**
-   * Οι καρτέλες του hero ως URL. Μόνο όταν υπάρχει `basePath` (δηλαδή σελίδα
+   * Κρατά το URL συμβατό με την καρτέλα που βλέπει ο χρήστης.
+   *
+   * ΓΙΑΤΙ: κάθε καρτέλα έχει δική της διεύθυνση (`/timetable` κ.λπ.), αλλά η αλλαγή
+   * καρτέλας γίνεται στη σελίδα χωρίς φόρτωση. Χωρίς αυτό, μετά από «PPQ» το
+   * περιεχόμενο γύριζε στις φάσεις ενώ το URL έμενε `/timetable` — και το επόμενο
+   * κλικ στο «Time Table» δεν έκανε τίποτα, γιατί ο σύνδεσμος έδειχνε στη σελίδα
+   * που νόμιζε ότι ήταν ήδη ανοιχτή.
+   */
+  const syncPanelUrl = (key: PanelKey) => {
+    if (!basePath || typeof window === "undefined") return;
+    const tab = PANEL_SUFFIX[key];
+    const nextPath = tab === null ? basePath : `${basePath}${tab}`;
+    if (window.location.pathname === nextPath) return;
+    window.history.replaceState(null, "", `${nextPath}${window.location.search}`);
+  };
+
+  /** Οι καρτέλες του hero ως URL. Μόνο όταν υπάρχει `basePath` (δηλαδή σελίδα
    * διοργάνωσης)· αλλιώς επιστρέφει null και το κουμπί μένει button.
    */
   const panelHref = (key: PanelKey): string | null => {
     if (!basePath) return null;
-    const suffix: Record<PanelKey, string | null> = {
-      tournament: "",
-      timetable: "/timetable",
-      stats: "/statistics",
-      finals: "/standings",
-      participants: "/teams",
-      info: "/info",
-    };
-    const tab = suffix[key];
+    const tab = PANEL_SUFFIX[key];
     // `null` → η καρτέλα μένει κουμπί (π.χ. «Final standings», που δεν έχει δικό του URL).
     return tab === null ? null : `${basePath}${tab}`;
   };
@@ -1003,43 +1021,67 @@ export function TeamTournamentDetailClient({
                     label="Tournament"
                     iconSrc="/icons%20webp/Tournament1.webp"
                     active={panel === "tournament"}
-                    onClick={() => setPanel("tournament")}
+                    onClick={() => {
+                      setPanel("tournament");
+                      syncPanelUrl("tournament");
+                    }}
                     href={panelHref("tournament")}
+                    hrefMode="state"
                   />
                   <HeroMenuButton
                     label="Time Table"
                     iconSrc="/icons%20webp/schedule1.webp"
                     active={panel === "timetable"}
-                    onClick={() => setPanel("timetable")}
+                    onClick={() => {
+                      setPanel("timetable");
+                      syncPanelUrl("timetable");
+                    }}
                     href={panelHref("timetable")}
+                    hrefMode="state"
                   />
                   <HeroMenuButton
                     label="Statistics"
                     iconSrc="/icons%20webp/stats1.webp"
                     active={panel === "stats"}
-                    onClick={() => setPanel("stats")}
+                    onClick={() => {
+                      setPanel("stats");
+                      syncPanelUrl("stats");
+                    }}
                     href={panelHref("stats")}
+                    hrefMode="state"
                   />
                   <HeroMenuButton
                     label="Final standings"
                     iconSrc="/icons%20webp/finalrank1.webp"
                     active={panel === "finals"}
-                    onClick={() => setPanel("finals")}
+                    onClick={() => {
+                      setPanel("finals");
+                      syncPanelUrl("finals");
+                    }}
                     href={panelHref("finals")}
+                    hrefMode="state"
                   />
                   <HeroMenuButton
                     label="Participants"
                     iconSrc="/icons%20webp/participants1.webp"
                     active={panel === "participants"}
-                    onClick={() => setPanel("participants")}
+                    onClick={() => {
+                      setPanel("participants");
+                      syncPanelUrl("participants");
+                    }}
                     href={panelHref("participants")}
+                    hrefMode="state"
                   />
                   <HeroMenuButton
                     label="Info"
                     iconSrc="/icons%20webp/info.webp"
                     active={panel === "info"}
-                    onClick={() => setPanel("info")}
+                    onClick={() => {
+                      setPanel("info");
+                      syncPanelUrl("info");
+                    }}
                     href={panelHref("info")}
+                    hrefMode="state"
                   />
                 </div>
               </div>

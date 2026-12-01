@@ -20,6 +20,15 @@ export type HeroMenuButtonProps = {
   active: boolean;
   onClick: () => void;
   href?: string | null;
+  /**
+   * Πώς συμπεριφέρεται το `href`:
+   * - `link` (προεπιλογή): κανονική πλοήγηση.
+   * - `state`: το `href` μένει στο HTML (για τον crawler), αλλά το κλικ αλλάζει
+   *   κατάσταση στη σελίδα χωρίς φόρτωση — ο καλών φροντίζει να συγχρονίσει το URL.
+   *   Χρειάζεται όταν το περιεχόμενο είναι καρτέλα της ΙΔΙΑΣ σελίδας: αλλιώς, αν το
+   *   URL έχει ήδη τη διεύθυνση της καρτέλας, το κλικ δεν κάνει τίποτα.
+   */
+  hrefMode?: "link" | "state";
   badge?: string | number | null;
 };
 
@@ -30,6 +39,7 @@ export function HeroMenuButton({
   active,
   onClick,
   href,
+  hrefMode = "link",
   badge,
 }: HeroMenuButtonProps) {
   // Η εξήγηση εμφανίζεται στη λωρίδα του hero (HeroMenuHelpStrip) — το κλικ
@@ -82,6 +92,27 @@ export function HeroMenuButton({
         onBlur: () => help.hide(),
       }
     : {};
+
+  if (href && hrefMode === "state") {
+    return (
+      <a
+        href={href}
+        title={help ? undefined : label}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={className}
+        onClick={(event) => {
+          // Ctrl/⌘ ή μεσαίο κλικ = «άνοιξε σε νέα καρτέλα» — αφήνουμε τον browser.
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+          event.preventDefault();
+          onClick();
+        }}
+        {...hoverProps}
+      >
+        {content}
+      </a>
+    );
+  }
 
   if (href) {
     return (
