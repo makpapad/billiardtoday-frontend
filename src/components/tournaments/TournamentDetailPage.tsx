@@ -2086,6 +2086,30 @@ export function TournamentDetailPage({
   const [tournamentPanelMode, setTournamentPanelMode] = useState<
     "stages" | "finals" | "gallery" | "timetable" | "participants" | "info" | "news"
   >(initialPanel);
+  /**
+   * Κρατά το URL συμβατό με την καρτέλα — από ΟΠΟΙΑΔΗΠΟΤΕ αλλαγή, όχι μόνο από το μενού.
+   *
+   * ΓΙΑΤΙ: το URL έχει μία διεύθυνση ανά καρτέλα (`/timetable` κ.λπ.), αλλά η αλλαγή
+   * γίνεται στη σελίδα χωρίς φόρτωση. Όταν η καρτέλα άλλαζε από αλλού (π.χ. κλικ σε
+   * φάση «PPQ»), το URL έμενε `/timetable`· μετά, το κλικ στο «Time Table» έδειχνε στη
+   * διεύθυνση όπου νόμιζε ότι ήταν ήδη η σελίδα και δεν έκανε τίποτα.
+   */
+  useEffect(() => {
+    if (!panelBasePath || typeof window === "undefined") return;
+    if (activeView !== "tournament") return;
+    const suffix: Record<typeof tournamentPanelMode, string> = {
+      stages: "",
+      timetable: "/timetable",
+      finals: "/standings",
+      gallery: "/gallery",
+      participants: "/participants",
+      info: "/info",
+      news: "",
+    };
+    const nextPath = `${panelBasePath}${suffix[tournamentPanelMode]}`;
+    if (window.location.pathname === nextPath) return;
+    window.history.replaceState(null, "", `${nextPath}${window.location.search}`);
+  }, [activeView, panelBasePath, tournamentPanelMode]);
   const [timetableViewMode, setTimetableViewMode] = useState<
     "matches" | "training"
   >("matches");
