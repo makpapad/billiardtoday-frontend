@@ -20,10 +20,18 @@ export type PageLanguage = "el" | "en";
 const GREEK_CHAR = /[\u0370-\u03FF\u1F00-\u1FFF]/;
 const GREEK_GLOBAL = /[\u0370-\u03FF\u1F00-\u1FFF]/g;
 /** Ελληνικά γράμματα που ΔΕΝ υπάρχουν στα λατινικά — φίλτρο για false positives. */
-const MIN_SAMPLE_LETTERS = 40;
+const MIN_SAMPLE_LETTERS = 12;
 const GREEK_RATIO_THRESHOLD = 0.3;
 
-/** Λόγος ελληνικών γραμμάτων προς όλα τα γράμματα (0..1). */
+/**
+ * Λόγος ελληνικών γραμμάτων προς όλα τα γράμματα (0..1).
+ *
+ * ΓΙΑΤΙ 12 ΚΑΙ ΟΧΙ 40: ο τίτλος ενός ελληνικού τουρνουά («Master League - 1ο
+ * Τουρνουά 2026-2027») έχει ~15 γράμματα, από τα οποία τα μισά είναι λατινικά
+ * (το brand «Master League»). Με κατώφλι 40 το δείγμα απορριπτόταν και η σελίδα
+ * δηλωνόταν αγγλικά. Με 12 περνάει ο τίτλος, και το 30% ελληνικών γραμμάτων
+ * κρατάει έξω τα αγγλικά άρθρα που απλώς αναφέρουν ένα ελληνικό επώνυμο.
+ */
 export const greekLetterRatio = (text: string | null | undefined): number => {
   const value = String(text || "");
   if (!value) return 0;

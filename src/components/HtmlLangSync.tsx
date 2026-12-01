@@ -19,6 +19,15 @@ import { usePageLanguage } from "@/contexts/PageLanguageContext";
 export function HtmlLangSync() {
   const language = usePageLanguage();
 
+  /**
+   * Η ένδειξη μπαίνει και ως `data-page-lang` στο <body>: έτσι ο έλεγχος χωρίς JS
+   * δείχνει τη γλώσσα που υπολόγισε ο server, ακόμη κι αν το `lang` διορθώνεται
+   * μόνο client-side.
+   */
+  useEffect(() => {
+    document.body?.setAttribute("data-page-lang", language);
+  }, [language]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (root.getAttribute("lang") !== language) {
