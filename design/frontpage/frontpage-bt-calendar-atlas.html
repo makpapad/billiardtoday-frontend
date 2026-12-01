@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BilliardToday — Homepage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#020617; --ink2:#0f172a; --ink3:#1e293b;
+    --paper:#ffffff; --paper2:#f8fafc;
+    --line:#e2e8f0;
+    --tx:#0f172a; --tx2:#475569; --tx3:#64748b;
+    --cy:#22d3ee; --cy2:#06b6d4; --cy3:#0e7490; --cy-pale:#cffafe;
+    --live:#b91c1c; --good:#047857;
+    --amber:#ffbf5b;
+    --disp:"Barlow Condensed",ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+    --body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--tx);font-family:var(--body);
+       font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  .wrap{width:min(1200px,100% - 44px);margin-inline:auto}
+  .disp{font-family:var(--disp);text-transform:uppercase;letter-spacing:.01em;font-weight:700;line-height:.98}
+  .kicker{font-family:var(--disp);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:600;color:var(--tx3)}
+
+  /* ========== header ========== */
+  header{border-bottom:1px solid var(--line);background:var(--paper)}
+  .hrow{display:flex;align-items:center;gap:30px;height:72px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand .mark{width:34px;height:34px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+  .brand .mark span{width:9px;height:9px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 4px rgba(255,255,255,.16)}
+  .brand .wm{font-family:var(--disp);text-transform:uppercase;font-size:22px;font-weight:700;letter-spacing:.01em;line-height:1}
+  .brand .wm i{font-style:normal;color:var(--cy2)}
+  .brand .sub{display:block;font-family:var(--body);font-size:9px;letter-spacing:.2em;color:var(--tx3);text-transform:uppercase;margin-top:3px;font-weight:600}
+  nav.main{display:flex;gap:26px;margin-left:6px}
+  nav.main a{font-family:var(--disp);text-transform:uppercase;font-size:16px;font-weight:600;letter-spacing:.04em;padding:26px 0;border-bottom:3px solid transparent;color:var(--tx2)}
+  nav.main a:hover{color:var(--ink)}
+  nav.main a.on{color:var(--ink);border-bottom-color:var(--cy2)}
+  .hact{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--disp);text-transform:uppercase;letter-spacing:.07em;font-size:14px;font-weight:700;padding:10px 16px;border-radius:3px}
+  .btn-cy{background:var(--cy);color:#020617}
+  .btn-cy:hover{background:#67e8f9}
+  .btn-ghost{border:1px solid var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--tx3)}
+
+  /* ========== hero stats band ========== */
+  .hero{background:var(--ink);color:#fff;padding:56px 0 64px}
+  .hero .kicker{color:#67e8f9;margin-bottom:18px;display:block}
+  .hero h1{font-family:var(--disp);text-transform:uppercase;font-size:clamp(32px,4.5vw,52px);font-weight:800;line-height:1.02;letter-spacing:.01em;margin:0 0 10px}
+  .hero .dek{font-size:16px;color:#94a3b8;max-width:58ch;margin:0 0 34px}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ink3);border-radius:6px;overflow:hidden}
+  .stat{background:var(--ink2);padding:28px 22px;text-align:center}
+  .stat b{display:block;font-family:var(--disp);font-size:clamp(34px,4vw,48px);font-weight:700;line-height:1;color:#fff;letter-spacing:-.02em}
+  .stat b i{font-style:normal;color:var(--cy);font-size:.5em;letter-spacing:0;margin-left:3px}
+  .stat span{display:block;margin-top:10px;font-size:12.5px;color:#94a3b8;line-height:1.4;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  .stat small{display:block;margin-top:4px;font-size:11.5px;color:#64748b;font-weight:400;letter-spacing:0;text-transform:none}
+
+  /* ========== section heads ========== */
+  section{padding:48px 0}
+  .shead{display:flex;align-items:center;gap:16px;margin-bottom:22px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+  .shead h2{margin:0;font-family:var(--disp);text-transform:uppercase;font-size:22px;font-weight:700;letter-spacing:.02em}
+  .shead .rule{flex:1;height:1px;background:var(--line)}
+  .shead a{font-family:var(--disp);text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:600;color:var(--tx2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .shead a:hover{color:var(--cy3)}
+
+  /* ========== events calendar map (from atlas) ========== */
+  .calendar-map{background:var(--ink);border-radius:14px;min-height:340px;overflow:hidden;position:relative;color:#fff;padding:26px;margin-bottom:14px}
+  .calendar-map h2{position:relative;margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.13em;color:#bdcfdf}
+  .marker{position:absolute;z-index:1;width:13px;height:13px;border:3px solid var(--ink);background:#56d6b6;border-radius:50%;cursor:pointer}
+  .marker:hover{transform:scale(1.45);filter:brightness(1.2)}
+  .marker:after{content:attr(data-name);position:absolute;top:15px;left:-12px;font-size:11px;white-space:nowrap;color:#fff;background:var(--ink);padding:2px 6px;border-radius:3px}
+  .marker.live{background:var(--cy)}
+  .marker.future{background:var(--amber)}
+  .calendar-map .legend{position:absolute;bottom:20px;left:24px;z-index:1;display:flex;gap:13px;font-size:11px;color:#bdcfdf}
+  .calendar-map .legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+  .calendar-map .legend i.live{background:var(--cy)}
+  .calendar-map .legend i.future{background:var(--amber)}
+
+  /* positions for markers */
+  .m1{left:31%;top:50%}   /* Athens */
+  .m2{left:52%;top:45%;background:var(--amber)}  /* Paris */
+  .m3{left:59%;top:38%}  /* Bottrop */
+  .m4{left:69%;top:48%;background:var(--amber)}  /* Seoul */
+  .m5{left:46%;top:60%;background:var(--amber)}  /* Salamina */
+  .m6{left:78%;top:35%;background:var(--amber)}  /* Madrid */
+  .m7{left:36%;top:68%;background:var(--cy)}      /* Athens Final */
+  .m8{left:55%;top:55%;background:var(--amber)}  /* Paris Youth */
+
+  /* ========== upcoming list ========== */
+  .cal{border-top:1px solid var(--line)}
+  .crow{display:grid;grid-template-columns:100px 1fr auto;gap:18px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);transition:background .15s}
+  .crow:hover{background:var(--paper2)}
+  .cwhen{font-size:12.5px;color:var(--tx2);line-height:1.35}
+  .cwhen b{display:block;font-size:15px;color:var(--ink);letter-spacing:-.01em;font-weight:700}
+  .ctitle{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.32}
+  .ctags{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
+  .tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:3px;background:#f1f5f9;color:var(--tx2);border:1px solid var(--line)}
+  .tag.umb{background:var(--cy-pale);color:#0e7490;border-color:#bfe6ef}
+  .tag.ceb{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+  .tag.nat{background:#f0fdf4;color:#047857;border-color:#bbf7d0}
+  .arrow{color:#cbd5e1;font-size:18px}
+  .crow:hover .arrow{color:var(--cy2)}
+
+  /* ========== tournament cards ========== */
+  .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .tcard{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column}
+  .tcard .th{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--ink);color:#fff;font-family:var(--disp);text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:700}
+  .tcard .tb{padding:18px 16px;flex:1;display:flex;flex-direction:column;gap:10px}
+  .tcard .ttl{font-size:15px;font-weight:600;line-height:1.35;letter-spacing:-.005em}
+  .tcard .meta{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+  .tcard .go{margin-top:14px;font-family:var(--disp);text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--cy3)}
+
+  /* ========== ranking corner ========== */
+  .rank-wrap{display:grid;grid-template-columns:1fr 280px;gap:34px;align-items:start}
+  .rt{width:100%;border-collapse:collapse;font-size:14.5px}
+  .rt th{font-family:var(--disp);text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--tx3);font-weight:700;text-align:left;padding:0 10px 9px;border-bottom:1px solid var(--line)}
+  .rt td{padding:11px 10px;border-bottom:1px solid var(--line)}
+  .rt tr:hover td{background:var(--paper2)}
+  .rt .pos{width:32px;color:var(--tx3);font-family:var(--disp);font-size:14px;font-weight:700}
+  .rt .nm{font-weight:600}
+  .rt .cc{font-family:var(--disp);font-size:11px;letter-spacing:.1em;color:var(--tx3);margin-left:7px}
+  .rt .v{text-align:right;font-weight:700}
+  .rt .mm{text-align:right;color:var(--tx3);font-size:12px}
+  .corner-note{background:var(--ink);color:#fff;border-radius:4px;padding:22px 20px}
+  .corner-note h3{margin:0;font-family:var(--disp);text-transform:uppercase;font-size:17px;letter-spacing:.02em;color:#fff}
+  .corner-note p{margin:8px 0 0;font-size:13px;color:#94a3b8;line-height:1.45}
+  .corner-note .big{margin-top:16px;display:flex;align-items:baseline;gap:9px}
+  .corner-note .big b{font-family:var(--disp);font-size:40px;line-height:1;letter-spacing:.01em;color:#fff}
+  .corner-note .big span{font-size:11.5px;color:#64748b;line-height:1.3}
+  .corner-cta{margin-top:16px;display:inline-flex;font-family:var(--disp);text-transform:uppercase;letter-spacing:.1em;font-size:11.5px;font-weight:700;color:var(--cy)}
+
+  /* ========== organizer CTA ========== */
+  .organizer{background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:34px 28px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+  .organizer .kicker{color:var(--cy3);margin-bottom:8px}
+  .organizer h3{margin:0;font-family:var(--disp);text-transform:uppercase;font-size:26px;font-weight:700;letter-spacing:.01em;color:var(--ink)}
+  .organizer p{margin:10px 0 0;font-size:14.5px;color:var(--tx2);max-width:52ch}
+  .organizer .btn{background:var(--ink);color:#fff}
+  .organizer .btn:hover{background:var(--ink2)}
+
+  /* ========== platform ========== */
+  .plat{margin-top:34px;background:var(--ink);color:#fff;border-radius:6px;padding:32px 28px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+  .plat .kicker{color:#67e8f9;margin-bottom:8px}
+  .plat h3{margin:0;font-family:var(--disp);text-transform:uppercase;font-size:24px;font-weight:700;letter-spacing:.01em}
+  .plat p{margin:10px 0 0;font-size:14px;color:#94a3b8;max-width:52ch}
+  .plat .btn{background:#fff;color:var(--ink)}
+  .plat .btn:hover{background:#e8e8e6}
+
+  footer{border-top:1px solid var(--line);margin-top:44px;padding:28px 0 40px;font-size:12.5px;color:var(--tx3)}
+  .frow{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+  .frow nav{display:flex;gap:18px;margin-left:auto;font-family:var(--disp);text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--tx2)}
+  .frow nav a:hover{color:var(--cy3)}
+
+  @media (max-width:980px){
+    .stats-grid{grid-template-columns:repeat(2,1fr)}
+    .tgrid{grid-template-columns:1fr}
+    .rank-wrap{grid-template-columns:1fr}
+    .organizer,.plat{grid-template-columns:1fr}
+    nav.main{display:none}
+  }
+  @media (max-width:640px){
+    .stats-grid{grid-template-columns:1fr}
+    .crow{grid-template-columns:1fr;gap:10px}
+    .cwhen{text-align:center;padding:8px 0}
+    .cwhen b{font-size:14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <a class="brand" href="#">
+      <span class="mark"><span></span></span>
+      <span>
+        <span class="wm">Billiard<i>Today</i></span>
+        <span class="sub">Carom · Results · Rankings</span>
+      </span>
+    </a>
+    <nav class="main">
+      <a class="on" href="#">Home</a>
+      <a href="#">Tournaments</a>
+      <a href="#">Live</a>
+      <a href="#">Rankings</a>
+      <a href="#">Players</a>
+      <a href="#">News</a>
+    </nav>
+    <div class="hact">
+      <a class="btn btn-ghost" href="#">Log in</a>
+      <a class="btn btn-cy" href="#">For clubs</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ hero: stats band ============ -->
+  <div class="hero">
+    <div class="wrap">
+      <span class="kicker">2026–2027 Season · Through November 27</span>
+      <h1>The numbers behind the game</h1>
+      <p class="dek">Every match published on BilliardToday feeds these stats — updated automatically, not once a season.</p>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <b>1,842<i></i></b>
+          <span>Matches played</span>
+          <small>Across 24 tournaments</small>
+        </div>
+        <div class="stat">
+          <b>684<i></i></b>
+          <span>Players competed</span>
+          <small>From 28 countries</small>
+        </div>
+        <div class="stat">
+          <b>1.124<i></i></b>
+          <span>Season avg (3‑Cushion)</span>
+          <small>League play + finals</small>
+        </div>
+        <div class="stat">
+          <b>28<i></i></b>
+          <span>Highest run</span>
+          <small>UMB World Cup · Ankara</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ events on the calendar (map from atlas) ============ -->
+  <section>
+    <div class="wrap">
+      <div class="shead">
+        <h2>Events on the calendar</h2>
+        <span class="rule"></span>
+        <a href="#">Full calendar →</a>
+      </div>
+
+      <div class="calendar-map">
+        <h2>Events on the calendar</h2>
+        <span class="marker m1 live" data-name="Athens"></span>
+        <span class="marker m2 future" data-name="Paris"></span>
+        <span class="marker m3 live" data-name="Bottrop"></span>
+        <span class="marker m4 future" data-name="Seoul"></span>
+        <span class="marker m5 future" data-name="Salamina"></span>
+        <span class="marker m6 future" data-name="Madrid"></span>
+        <span class="marker m7 live" data-name="Athens Final"></span>
+        <span class="marker m8 future" data-name="Paris Youth"></span>
+        <div class="legend">
+          <span><i class="live"></i>Live now</span>
+          <span><i class="future"></i>Coming up</span>
+        </div>
+      </div>
+
+      <div class="cal">
+        <div class="crow">
+          <div class="cwhen"><b>Nov 27–29</b>2026</div>
+          <div>
+            <div class="ctitle">LONGONI NEXT GEN Grand Prix U21 — Bottrop</div>
+            <div class="ctags"><span class="tag ceb">CEB Youth</span><span class="tag umb">3‑Cushion</span><span class="tag nat">Germany</span></div>
+          </div>
+          <span class="arrow">→</span>
+        </div>
+
+        <div class="crow">
+          <div class="cwhen"><b>Dec 10–14</b>2026</div>
+          <div>
+            <div class="ctitle">European Championship 3‑Cushion Men — Porto</div>
+            <div class="ctags"><span class="tag ceb">CEB</span><span class="tag umb">3‑Cushion</span><span class="tag nat">Portugal</span></div>
+          </div>
+          <span class="arrow">→</span>
+        </div>
+
+        <div class="crow">
+          <div class="cwhen"><b>Feb 5–7</b>2027</div>
+          <div>
+            <div class="ctitle">LONGONI NEXT GEN Grand Prix U21 — Madrid</div>
+            <div class="ctags"><span class="tag ceb">CEB Youth</span><span class="tag umb">3‑Cushion</span><span class="tag nat">Spain</span></div>
+          </div>
+          <span class="arrow">→</span>
+        </div>
+
+        <div class="crow">
+          <div class="cwhen"><b>Mar 24–29</b>2027</div>
+          <div>
+            <div class="ctitle">European Championship 3‑Cushion U21 — Salamina</div>
+            <div class="ctags"><span class="tag ceb">CEB Youth</span><span class="tag umb">3‑Cushion</span><span class="tag nat">Greece</span></div>
+          </div>
+          <span class="arrow">→</span>
+        </div>
+
+        <div class="crow">
+          <div class="cwhen"><b>Jun 12–16</b>2027</div>
+          <div>
+            <div class="ctitle">Athens Final Round — Α1 Κατηγορία</div>
+            <div class="ctags"><span class="tag nat">Team league</span><span class="tag nat">Greece</span></div>
+          </div>
+          <span class="arrow">→</span>
+        </div>
+
+        <div class="crow">
+          <div class="cwhen"><b>Sep 1–5</b>2027</div>
+          <div>
+            <div class="ctitle">Paris Youth Open — CEB U25</div>
+            <div class="ctags"><span class="tag ceb">CEB Youth</span><span class="tag nat">France</span></div>
+          </div>
+          <span class="arrow">→</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ recent results ============ -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="shead">
+        <h2>Recent results</h2>
+        <span class="rule"></span>
+        <a href="#">All results →</a>
+      </div>
+
+      <div class="tgrid">
+        <a class="tcard" href="#">
+          <div class="th">Completed · Nov 22–27</div>
+          <div class="tb">
+            <div class="ttl">League 3 — 1st Tournament 2026‑2027</div>
+            <div class="meta">
+              <span class="tag umb">Team league</span>
+              <span class="tag nat">Athens</span>
+              <span class="tag">8 teams</span>
+            </div>
+            <span class="go">View results →</span>
+          </div>
+        </a>
+
+        <a class="tcard" href="#">
+          <div class="th">Completed · Nov 18–22</div>
+          <div class="tb">
+            <div class="ttl">Carom Café Fall Classic — Toronto</div>
+            <div class="meta">
+              <span class="tag umb">Open</span>
+              <span class="tag nat">Canada</span>
+              <span class="tag">55 players</span>
+            </div>
+            <span class="go">View results →</span>
+          </div>
+        </a>
+
+        <a class="tcard" href="#">
+          <div class="th">Completed · Nov 5–9</div>
+          <div class="tb">
+            <div class="ttl">UMB World Cup — Ankara</div>
+            <div class="meta">
+              <span class="tag umb">World Cup</span>
+              <span class="tag nat">Turkey</span>
+              <span class="tag">96 players</span>
+            </div>
+            <span class="go">View results →</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ranking corner ============ -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="shead">
+        <h2>BTR rating</h2>
+        <span class="rule"></span>
+        <a href="#">Full ranking →</a>
+      </div>
+
+      <div class="rank-wrap">
+        <table class="rt">
+          <thead>
+            <tr><th>#</th><th>Player</th><th style="text-align:right">BTR</th><th style="text-align:right">Matches</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="pos">1</td><td><span class="nm">CHO Myung Woo</span><span class="cc">KR</span></td><td class="v">1890.4</td><td class="mm">333</td></tr>
+            <tr><td class="pos">2</td><td><span class="nm">JASPERS Dick</span><span class="cc">NL</span></td><td class="v">1808.8</td><td class="mm">407</td></tr>
+            <tr><td class="pos">3</td><td><span class="nm">ZANETTI Marco</span><span class="cc">IT</span></td><td class="v">1788.8</td><td class="mm">350</td></tr>
+            <tr><td class="pos">4</td><td><span class="nm">MERCKX Eddy</span><span class="cc">BE</span></td><td class="v">1787.0</td><td class="mm">372</td></tr>
+            <tr><td class="pos">5</td><td><span class="nm">BAO Phuong Vinh</span><span class="cc">VN</span></td><td class="v">1786.8</td><td class="mm">160</td></tr>
+          </tbody>
+        </table>
+
+        <div class="corner-note">
+          <h3>Every match counts</h3>
+          <p>The BTR rating is recalculated after every published match — not once a season. Win or lose, your number moves.</p>
+          <div class="big">
+            <b>2,745</b>
+            <span>players currently rated</span>
+          </div>
+          <a class="corner-cta" href="#">How BTR works →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ organizer CTA ============ -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="organizer">
+        <div>
+          <span class="kicker">For tournament directors</span>
+          <h3>Run your tournament on BilliardToday</h3>
+          <p>Draws, live scoring, published results, and automatic ranking updates — free for CEB‑affiliated federations.</p>
+        </div>
+        <a class="btn" href="#">Create a tournament</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ platform ============ -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="plat">
+        <div>
+          <span class="kicker">For clubs</span>
+          <h3>Put your tables on this page</h3>
+          <p>A scoreboard for every table, results published the moment the match ends, and an event page your players will share.</p>
+        </div>
+        <a class="btn" href="#">Set up your club</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap frow">
+    <span>© 2026 BilliardToday</span>
+    <nav>
+      <a href="#">About</a>
+      <a href="#">Contact</a>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
