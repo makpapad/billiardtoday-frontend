@@ -8366,6 +8366,7 @@ export function TournamentDetailPage({
         active={activeView === "tournament" && tournamentPanelMode === "stages"}
         onClick={switchToTournament}
         href={panelBasePath}
+        hrefMode="state"
       />
       <HeroMenuButton
         label="Time Table"
@@ -8375,14 +8376,16 @@ export function TournamentDetailPage({
           setTournamentPanelMode("timetable");
           setActiveView("tournament");
         }}
-        href={panelBasePath ? `${panelBasePath}/timetable` : null}
+        href={panelBasePath ? `${panelBasePath}
+        hrefMode="state"/timetable` : null}
       />
       <HeroMenuButton
         label="Final standings"
         iconSrc="/icons%20webp/finalrank1.webp"
         active={activeView === "tournament" && tournamentPanelMode === "finals"}
         onClick={openFinalStandings}
-        href={panelBasePath ? `${panelBasePath}/standings` : null}
+        href={panelBasePath ? `${panelBasePath}
+        hrefMode="state"/standings` : null}
       />
       <HeroMenuButton
         label="Photo gallery"
@@ -8392,7 +8395,8 @@ export function TournamentDetailPage({
           setTournamentPanelMode("gallery");
           setActiveView("tournament");
         }}
-        href={panelBasePath ? `${panelBasePath}/gallery` : null}
+        href={panelBasePath ? `${panelBasePath}
+        hrefMode="state"/gallery` : null}
       />
       {relatedNewsCount > 0 ? (
         /* Άρθρα για τη διοργάνωση: emoji αντί εικονιδίου (δεν υπάρχει news icon στο
@@ -8417,7 +8421,8 @@ export function TournamentDetailPage({
           setTournamentPanelMode("participants");
           setActiveView("tournament");
         }}
-        href={panelBasePath ? `${panelBasePath}/participants` : null}
+        href={panelBasePath ? `${panelBasePath}
+        hrefMode="state"/participants` : null}
       />
       {hasInfoContent ? (
         <HeroMenuButton
@@ -8428,7 +8433,8 @@ export function TournamentDetailPage({
             setTournamentPanelMode("info");
             setActiveView("tournament");
           }}
-          href={panelBasePath ? `${panelBasePath}/info` : null}
+          href={panelBasePath ? `${panelBasePath}
+        hrefMode="state"/info` : null}
         />
       ) : null}
       {/* Ειδοποιήσεις: ΤΕΛΕΥΤΑΙΟ κουμπί, ώστε η σειρά των υπόλοιπων να μη μετακινηθεί. */}
