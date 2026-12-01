@@ -128,6 +128,23 @@ export default async function RootLayout({
   return (
     <html lang="en" className={htmlClassName} suppressHydrationWarning>
       <head>
+        {/*
+          Φίλτρο αυτοματοποιημένων browsers ΠΡΙΝ φορτώσει το gtag.js.
+          `ga-disable-<ID>` είναι ο επίσημος διακόπτης της Google: μόλις οριστεί, το
+          gtag.js δεν στέλνει ΚΑΝΕΝΑ hit για τη συγκεκριμένη ιδιοκτησία.
+          ΓΙΑΤΙ ΧΡΕΙΑΖΕΤΑΙ: bots που κάνουν render με headless Chrome (π.χ. MJ12bot)
+          εκτελούν το JavaScript της σελίδας, άρα το GA4 τα μετρούσε σαν επισκέπτες.
+          Μετρημένο 1/12/2026: 19.237 «συνεδρίες» από Singapore, όλες σε viewport
+          1280x1200, 100% νέοι χρήστες, 0 δευτερόλεπτα — το 87% της κίνησης.
+          Ο έλεγχος είναι συντηρητικός: μόνο ό,τι δηλώνει ρητά αυτοματοποίηση.
+        */}
+        {googleAnalyticsId ? (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(){try{var n=window.navigator||{};var ua=n.userAgent||"";if(n.webdriver===true||/HeadlessChrome|HeadlessEdge|PhantomJS|Puppeteer|Playwright|Electron\\/.*Headless/i.test(ua)){window["ga-disable-${googleAnalyticsId}"]=true;}}catch(e){}})();`,
+            }}
+          />
+        ) : null}
         {googleAnalyticsId ? (
           <script
             async
