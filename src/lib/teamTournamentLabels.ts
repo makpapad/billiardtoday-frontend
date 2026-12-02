@@ -107,6 +107,9 @@ const el = {
   overallStandingsShort: "Κατάταξη",
   overallStandingsNote:
     "Σειρά: θέση στον όμιλο (1οι, 2οι, 3οι…), μετά βαθμοί → διαφορά → Μ.Ο.",
+  /** Επεξήγηση όταν η διοργάνωση έχει παρτίδες σε τραπέζι μικρότερο του 3,10 m. */
+  avgTableScaleNote:
+    "Οι μέσοι όροι είναι σε κλίμακα 3,10 m: οι πόντοι παρτίδων σε τραπέζι 2,80 m μετράνε με συντελεστή 0,86 (Κανονισμός FFB, άρθ. 3.2.01).",
   qualifiesTip: (position: number, spots: number) =>
     `Περνά στην τελική φάση (θέση ${position} από ${spots})`,
   teamStatsTip: (team: string) => `Στατιστικά αθλητών: ${team}`,
@@ -241,6 +244,9 @@ const en: TeamTournamentLabels = {
   overallStandingsChip: "Overall",
   overallStandingsShort: "Ranking",
   overallStandingsNote: "Order: position in group (1st, 2nd, 3rd…), then points → diff → avg.",
+  /** Shown only when the competition has games played on tables smaller than 3.10 m. */
+  avgTableScaleNote:
+    "Averages are on the 3.10 m scale: points from games played on 2.80 m tables are converted with the 0.86 coefficient (FFB Code Sportif, art. 3.2.01).",
   qualifiesTip: (position: number, spots: number) =>
     `Advances to the Final Round (position ${position} of ${spots})`,
   teamStatsTip: (team: string) => `Player stats: ${team}`,

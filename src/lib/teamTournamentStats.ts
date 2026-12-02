@@ -9,6 +9,7 @@
 import {
   boardPointsOf,
   isForfeitBoard,
+  tableCoefficient,
   type NormalizedTeamMatch,
   type TeamGroup,
   type TiebreakMode,
@@ -24,6 +25,8 @@ export type TeamStatRow = {
   groupKey: string;
   played: number;
   caroms: number;
+  /** Πόντοι με τους πόνους των μικρότερων τραπεζιών μετατρεπόμενους στο 3,10 m — μόνο για τον Μ.Ο. */
+  caromsWeighted: number;
   innings: number;
   avg: number;
   boardFor: number;
@@ -56,6 +59,8 @@ export type PlayerStatRow = {
 export type TeamTournamentStats = {
   playedMatches: number;
   scheduledMatches: number;
+  /** true όταν υπάρχει έστω ένα board σε τραπέζι μικρότερο του 3,10 m (χρειάζεται επεξήγηση στον πίνακα). */
+  tablesConverted: boolean;
   teams: TeamStatRow[];
   players: PlayerStatRow[];
 };
@@ -90,6 +95,7 @@ export const buildTeamTournamentStats = (
         groupKey,
         played: 0,
         caroms: 0,
+        caromsWeighted: 0,
         innings: 0,
         avg: 0,
         boardFor: 0,
@@ -136,6 +142,7 @@ export const buildTeamTournamentStats = (
   };
 
   let playedMatches = 0;
+  let tablesConverted = false;
 
   matches.forEach((match) => {
     if (!isCounted(match)) return;
@@ -148,6 +155,8 @@ export const buildTeamTournamentStats = (
     away.played += 1;
     home.caroms += match.computed.homeTotalPoints;
     away.caroms += match.computed.awayTotalPoints;
+    home.caromsWeighted += match.computed.homeTotalPoints;
+    away.caromsWeighted += match.computed.awayTotalPoints;
     home.innings += match.computed.homeTotalInnings;
     away.innings += match.computed.awayTotalInnings;
     home.boardFor += match.computed.homeBoardPoints;
@@ -164,6 +173,14 @@ export const buildTeamTournamentStats = (
       const awayPoints = set.awayPoints ?? 0;
       const homeInnings = set.homeInnings ?? 0;
       const awayInnings = set.awayInnings ?? 0;
+      // Μικρότερο τραπέζι ≠ 3,10 m: οι πόντοι του board μετράνε με τον συντελεστή της FFB
+      // (2,80 m → 0,86) μόνο στον μέσο όρο της ομάδας, όχι στους πόντους που δείχνονται.
+      const coefficient = tableCoefficient(set.tableSize);
+      if (coefficient !== 1) {
+        tablesConverted = true;
+        home.caromsWeighted += homePoints * (coefficient - 1);
+        away.caromsWeighted += awayPoints * (coefficient - 1);
+      }
       if (homePoints === 0 && awayPoints === 0) return;
 
       const sides = [
@@ -221,7 +238,7 @@ export const buildTeamTournamentStats = (
 
     const teamList = [...teams.values()];
     teamList.forEach((row) => {
-      row.avg = row.innings > 0 ? row.caroms / row.innings : 0;
+      row.avg = row.innings > 0 ? row.caromsWeighted / row.innings : 0;
       row.boardDiff = row.boardFor - row.boardAgainst;
     });
     // Κριτήρια βαθμολογίας (ίδια με τον πίνακα ομίλου): βαθμοί → διαφορά boards → Μ.Ο. → όνομα.
@@ -270,6 +287,7 @@ export const buildTeamTournamentStats = (
 
   return {
     playedMatches,
+    tablesConverted,
     scheduledMatches: matches.length,
     teams: teamList,
     players: playerList,

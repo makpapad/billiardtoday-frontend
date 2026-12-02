@@ -15,6 +15,8 @@ import type { RoundHighlights } from "@/lib/teamTournamentStats";
 import { playerIdentityKey } from "@/lib/playerNameVariant";
 import {
   boardPointsOf,
+  tableCoefficient,
+  tableSizeLabel,
   formatAvg,
   isForfeitBoard,
   type NormalizedTeamMatch,
@@ -139,6 +141,21 @@ export function TeamMatchRow({
 
   const teamAvg = (points: number, carom: number, innings: number): string =>
     comma(biathlon ? formatAvg(carom, innings, true) : formatAvg(points, innings));
+
+  /**
+   * Πόντοι ομάδας με τους πόντους των boards σε μικρότερο τραπέζι μετατρεπόμενους στο 3,10 m
+   * (FFB 3.2.01 §2: 2,80 m → 0,86). Οι πόντοι που δείχνονται μένουν ως έχουν — αλλάζει μόνο ο Μ.Ο.
+   */
+  const weightedTeamPoints = (side: "home" | "away"): number => {
+    const base = side === "home" ? c.homeTotalPoints : c.awayTotalPoints;
+    const delta = match.sets.reduce((sum, set) => {
+      const coefficient = tableCoefficient(set.tableSize);
+      if (coefficient === 1) return sum;
+      const points = (side === "home" ? set.homePoints : set.awayPoints) ?? 0;
+      return sum + points * (coefficient - 1);
+    }, 0);
+    return base + delta;
+  };
 
   const teams: Array<{
     name: string;
@@ -306,7 +323,7 @@ export function TeamMatchRow({
                     <td className="px-2 py-1.5 text-center text-slate-700">{completed ? team.boards : "—"}</td>
                     <td className="px-2 py-1.5 text-center text-slate-700">
                       {completed && !matchForfeit
-                        ? teamAvg(team.points, caromValues[index], team.innings)
+                        ? teamAvg(weightedTeamPoints(index === 0 ? "home" : "away"), caromValues[index], team.innings)
                         : "—"}
                     </td>
                     <td className="px-2 py-1.5 text-center font-extrabold text-slate-900">
@@ -388,7 +405,14 @@ export function TeamMatchRow({
                         >
                           {shownHome}
                         </td>
-                        <td className="text-center text-slate-300">–</td>
+                        <td className="px-1 py-1.5 text-center leading-tight text-slate-300">
+                          {!forfeit && tableSizeLabel(set.tableSize) ? (
+                            <span className="block text-[9px] font-semibold text-slate-400">
+                              {tableSizeLabel(set.tableSize)}
+                            </span>
+                          ) : null}
+                          –
+                        </td>
                         <td
                           className={clsx(
                             "px-1.5 py-1.5 text-center font-bold",

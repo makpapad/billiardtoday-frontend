@@ -308,6 +308,11 @@ export function GroupStandingsPanel({
           {labels.qualifyingNote(qualifyingSpots)}
         </div>
       )}
+      {stats?.tablesConverted ? (
+        <div className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500">
+          {labels.avgTableScaleNote}
+        </div>
+      ) : null}
 
       {selectedTeam ? (
         <TeamPlayersModal
@@ -334,10 +339,13 @@ function OverallStandingsPanel({
   groups,
   standingsForGroup,
   labels,
+  tablesConverted = false,
 }: {
   groups: TeamGroup[];
   standingsForGroup: (group: TeamGroup) => ComputedStandingRow[];
   labels: TeamTournamentLabels;
+  /** Έστω ένα board σε τραπέζι < 3,10 m → δείξε την επεξήγηση της κλίμακας. */
+  tablesConverted?: boolean;
 }) {
   const entries = groups.flatMap((group) =>
     standingsForGroup(group).map((row, index) => ({ group, row, position: index + 1 })),
@@ -404,6 +412,7 @@ function OverallStandingsPanel({
       </div>
       <div className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500">
         {labels.overallStandingsNote}
+        {tablesConverted ? <span className="mt-1 block">{labels.avgTableScaleNote}</span> : null}
       </div>
     </div>
   );
@@ -891,6 +900,7 @@ export function TeamGroupResults({
             groups={groups}
             standingsForGroup={standingsForGroup}
             labels={labels}
+            tablesConverted={stats?.tablesConverted ?? false}
           />
         ) : (
           visibleGroups.map((group) => (

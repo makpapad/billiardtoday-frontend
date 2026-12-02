@@ -106,6 +106,8 @@ export type TeamMatchSet = {
   awayInnings: number | null;
   homeHighRun: number | null;
   awayHighRun: number | null;
+  /** Μέγεθος τραπεζιού όπως το δίνει η πηγή («3m10», «2m80», «2m80GC»). */
+  tableSize: string | null;
   homePlayer: TeamSetPlayer | null;
   awayPlayer: TeamSetPlayer | null;
 };
@@ -692,6 +694,7 @@ const normalizeTeamMatchSet = (raw: unknown): TeamMatchSet | null => {
     awayInnings: toNumber(entity.away_innings),
     homeHighRun: toNumber(entity.home_high_run),
     awayHighRun: toNumber(entity.away_high_run),
+    tableSize: readString(entity.table_size),
     homePlayer,
     awayPlayer,
   };
@@ -750,6 +753,36 @@ export const isForfeitBoard = (set: TeamMatchSet): boolean => {
 };
 
 /** Board χωρίς νούμερα αθλητών: 2-0 στον παρόντα, 8-0 στην ομάδα στους 4 αγώνες. */
+/**
+ * Συντελεστές μετατροπής μέσου όρου στο μεγαλύτερο τραπέζι (3,10 m) — FFB Code Sportif
+ * 2026-2027, άρθρο 3.2.01 §2 «Correspondance entre formats». Όπου η διοργάνωση δεν δίνει
+ * μέγεθος τραπεζιού, ο συντελεστής είναι 1 και δεν αλλάζει τίποτα.
+ */
+const TABLE_COEFFICIENTS: Record<string, number> = {
+  "3.10": 1,
+  "2.80": 0.86,
+  "2.60": 0.7826,
+  "2.40": 0.74347,
+};
+
+/** «2m80GC» → «2.80» (το «GC» = grands coins, δεν αλλάζει το μέγεθος). */
+export const tableSizeMeters = (label: string | null | undefined): string | null => {
+  const match = (label ?? "").match(/(\d)[.,](\d{2})/);
+  return match ? `${match[1]}.${match[2]}` : null;
+};
+
+export const tableCoefficient = (label: string | null | undefined): number => {
+  const meters = tableSizeMeters(label);
+  if (!meters) return 1;
+  return TABLE_COEFFICIENTS[meters] ?? 1;
+};
+
+/** Σύντομη ετικέτα για κελί πίνακα: «3,10 m» / «2,80 m». */
+export const tableSizeLabel = (label: string | null | undefined): string | null => {
+  const meters = tableSizeMeters(label);
+  return meters ? `${meters.replace(".", ",")} m` : null;
+};
+
 export const matchBoardPointsOf = (sets: TeamMatchSet[]): { home: number; away: number } =>
   sets.reduce(
     (total, set) => {
@@ -882,6 +915,7 @@ export const fetchTeamMatches = async (
   params.set("populate[sets][fields][5]", "away_innings");
   params.set("populate[sets][fields][6]", "home_high_run");
   params.set("populate[sets][fields][7]", "away_high_run");
+  params.set("populate[sets][fields][8]", "table_size");
   // Και τα δύο ονόματα + documentId: το ένα δίνει το όνομα ανάλογα με τη διοργάνωση,
   // το άλλο τον σύνδεσμο προς το προφίλ του αθλητή (/players/[id]).
   params.set("populate[sets][populate][home_player][fields][0]", "full_name");
