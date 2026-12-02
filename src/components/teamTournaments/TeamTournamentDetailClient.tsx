@@ -89,6 +89,7 @@ const resolveStandingRows = (
       framesAgainst: 0,
       frameDiff: 0,
       pointsFor: 0,
+      pointsForWeighted: 0,
       pointsAgainst: 0,
       inningsFor: 0,
       caromPointsFor: 0,

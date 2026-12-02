@@ -157,6 +157,8 @@ export type ComputedStandingRow = {
   framesAgainst: number;
   frameDiff: number;
   pointsFor: number;
+  /** Ίδιο με `pointsFor`, αλλά με τους πόντους των 2,80 m επί 0,86 — τροφοδοτεί το `avg`. */
+  pointsForWeighted: number;
   pointsAgainst: number;
   inningsFor: number;
   caromPointsFor: number;
@@ -777,6 +779,26 @@ export const tableCoefficient = (label: string | null | undefined): number => {
   return TABLE_COEFFICIENTS[meters] ?? 1;
 };
 
+/**
+ * Πόντοι ομάδας σε έναν αγώνα με τους πόντους των boards μικρότερου τραπεζιού
+ * μετατρεπόμενους στο 3,10 m. Ίδιο αποτέλεσμα με το raw όταν δεν υπάρχει μέγεθος τραπεζιού.
+ */
+export const weightedTeamPoints = (match: NormalizedTeamMatch, side: "home" | "away"): number => {
+  const base = side === "home" ? match.computed.homeTotalPoints : match.computed.awayTotalPoints;
+  let delta = 0;
+  match.sets.forEach((set) => {
+    const coefficient = tableCoefficient(set.tableSize);
+    if (coefficient === 1) return;
+    const points = (side === "home" ? set.homePoints : set.awayPoints) ?? 0;
+    delta += points * (coefficient - 1);
+  });
+  return base + delta;
+};
+
+/** Έστω ένα board σε τραπέζι μικρότερο του 3,10 m → ο Μ.Ο. χρειάζεται επεξήγηση. */
+export const matchHasConvertedTable = (match: NormalizedTeamMatch): boolean =>
+  match.sets.some((set) => tableCoefficient(set.tableSize) !== 1);
+
 /** Σύντομη ετικέτα για κελί πίνακα: «3,10 m» / «2,80 m». */
 export const tableSizeLabel = (label: string | null | undefined): string | null => {
   const meters = tableSizeMeters(label);
@@ -984,6 +1006,7 @@ export const computeStandingsByGroup = (
         framesAgainst: 0,
         frameDiff: 0,
         pointsFor: 0,
+        pointsForWeighted: 0,
         pointsAgainst: 0,
         inningsFor: 0,
         caromPointsFor: 0,
@@ -1023,6 +1046,9 @@ export const computeStandingsByGroup = (
     home.pointsAgainst += m.computed.awayTotalPoints;
     away.pointsFor += m.computed.awayTotalPoints;
     away.pointsAgainst += m.computed.homeTotalPoints;
+
+    home.pointsForWeighted += weightedTeamPoints(m, "home");
+    away.pointsForWeighted += weightedTeamPoints(m, "away");
 
     home.caromPointsFor += m.computed.homeCaromPoints;
     home.caromPointsAgainst += m.computed.awayCaromPoints;
@@ -1083,7 +1109,7 @@ export const computeStandingsByGroup = (
             ? r.caromPointsFor / 4 / r.inningsFor
             : 0
           : r.inningsFor > 0
-            ? r.pointsFor / r.inningsFor
+            ? r.pointsForWeighted / r.inningsFor
             : 0;
     });
     // Ισοβαθμία:

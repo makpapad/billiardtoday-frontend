@@ -17,6 +17,7 @@ import {
   isCompletedMatch,
 } from "@/components/teamTournaments/TeamMatchBlock";
 import {
+  matchHasConvertedTable,
   resolveTiebreakMode,
   type ComputedStandingRow,
   type NormalizedTeamMatch,
@@ -170,6 +171,7 @@ export function GroupStandingsPanel({
   highlightedTeamIds,
   qualifyingSpots = 4,
   stats = null,
+  tablesConverted = false,
   labelLocale,
 }: {
   group: TeamGroup;
@@ -179,6 +181,8 @@ export function GroupStandingsPanel({
    * ομάδας ανοίγει το modal με τους αθλητές που έχουν παίξει και τα στατιστικά τους.
    */
   stats?: TeamTournamentStats | null;
+  /** Έστω ένα board σε τραπέζι < 3,10 m → δείξε την επεξήγηση της κλίμακας. */
+  tablesConverted?: boolean;
   /** Ονόματα ομάδων που παίζουν στους αγώνες που είναι τώρα στο viewport — τονίζονται. */
   highlightedTeams?: Set<string>;
   /** Ίδιο με `highlightedTeams`, αλλά με το id της ομάδας (ταίριασμα χωρίς ρίσκο ονόματος). */
@@ -308,7 +312,7 @@ export function GroupStandingsPanel({
           {labels.qualifyingNote(qualifyingSpots)}
         </div>
       )}
-      {stats?.tablesConverted ? (
+      {tablesConverted || stats?.tablesConverted ? (
         <div className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500">
           {labels.avgTableScaleNote}
         </div>
@@ -502,6 +506,11 @@ export function TeamGroupResults({
    */
   roundHref?: (round: number) => string | null;
 }) {
+  /** Έστω ένα board σε τραπέζι < 3,10 m → η κατάταξη δείχνει μετατρεπόμενους μέσους όρους. */
+  const tablesConverted = useMemo(
+    () => Array.from(matchesByGroupKey.values()).some((list) => list.some(matchHasConvertedTable)),
+    [matchesByGroupKey],
+  );
   const multiGroup = groups.length > 1;
   const nameVariant: NameVariant = summary?.nameVariant ?? "international";
   /** Κριτήριο ισοβαθμίας της διοργάνωσης (diff / points) — ίδιο με τον πίνακα ομίλου. */
@@ -900,7 +909,7 @@ export function TeamGroupResults({
             groups={groups}
             standingsForGroup={standingsForGroup}
             labels={labels}
-            tablesConverted={stats?.tablesConverted ?? false}
+            tablesConverted={tablesConverted}
           />
         ) : (
           visibleGroups.map((group) => (
@@ -912,6 +921,7 @@ export function TeamGroupResults({
               highlightedTeamIds={highlightedTeamIds}
               qualifyingSpots={qualifyingSpots}
               stats={stats}
+              tablesConverted={tablesConverted}
               labelLocale={labelLocale}
             />
           ))

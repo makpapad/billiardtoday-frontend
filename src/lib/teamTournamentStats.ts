@@ -10,6 +10,7 @@ import {
   boardPointsOf,
   isForfeitBoard,
   tableCoefficient,
+  weightedTeamPoints,
   type NormalizedTeamMatch,
   type TeamGroup,
   type TiebreakMode,
@@ -361,6 +362,8 @@ export const buildRoundHighlights = (
     boardAgainst: number;
     /** Σύνολο πόνων των boards (ό,τι δίνει τη βαθμολογία). */
     points: number;
+    /** Πόντοι με τα μικρότερα τραπέζια μετατρεπόμενα στο 3,10 m — τροφοδοτεί το `avg`. */
+    pointsWeighted: number;
     /** Πόντοι καραμπόλας (biathlon: το board 2, x4) — για ίδιο Μ.Ο. με τη βαθμολογία. */
     caroms: number;
     innings: number;
@@ -386,7 +389,16 @@ export const buildRoundHighlights = (
   const teamRow = (name: string, matchKey: string): TeamAgg => {
     let row = teamAgg.get(name);
     if (!row) {
-      row = { name, boardFor: 0, boardAgainst: 0, points: 0, caroms: 0, innings: 0, matchKey };
+      row = {
+        name,
+        boardFor: 0,
+        boardAgainst: 0,
+        points: 0,
+        pointsWeighted: 0,
+        caroms: 0,
+        innings: 0,
+        matchKey,
+      };
       teamAgg.set(name, row);
     }
     return row;
@@ -401,6 +413,8 @@ export const buildRoundHighlights = (
     home.caroms += match.computed.homeCaromPoints;
     home.innings += match.computed.homeTotalInnings;
     away.points += match.computed.awayTotalPoints;
+    home.pointsWeighted += weightedTeamPoints(match, "home");
+    away.pointsWeighted += weightedTeamPoints(match, "away");
     away.caroms += match.computed.awayCaromPoints;
     away.innings += match.computed.awayTotalInnings;
 
@@ -477,7 +491,11 @@ export const buildRoundHighlights = (
   for (const row of teamAgg.values()) {
     // Ίδιος τύπος με τη βαθμολογία: 3C → πόντοι/στεκιές· biathlon → (πόντοι καραμπόλας/4)/στεκιές.
     const avg =
-      row.innings > 0 ? (biathlon ? row.caroms / 4 / row.innings : row.points / row.innings) : 0;
+      row.innings > 0
+        ? biathlon
+          ? row.caroms / 4 / row.innings
+          : row.pointsWeighted / row.innings
+        : 0;
     if (avg <= 0) continue;
     const candidate: RoundBestTeam = {
       name: row.name,
