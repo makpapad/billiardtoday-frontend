@@ -769,7 +769,8 @@ const TABLE_COEFFICIENTS: Record<string, number> = {
 
 /** «2m80GC» → «2.80» (το «GC» = grands coins, δεν αλλάζει το μέγεθος). */
 export const tableSizeMeters = (label: string | null | undefined): string | null => {
-  const match = (label ?? "").match(/(\d)[.,](\d{2})/);
+  // Η FFB γράφει «2m80», άλλες πηγές «2,80» ή «2.80» — δέξου και τα τρία.
+  const match = (label ?? "").match(/(\d)\s*[.,m]\s*(\d{2})/i);
   return match ? `${match[1]}.${match[2]}` : null;
 };
 
