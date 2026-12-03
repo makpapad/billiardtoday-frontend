@@ -1,32 +1,32 @@
 {
  "sourcePage": "https://www.eurobillard.org/pages/rankings-42.html",
- "generatedAt": "2026-11-10T10:00:00Z",
+ "generatedAt": "2026-12-03T22:53:38Z",
  "available": [
   {
    "slug": "3c-individual",
    "title": "3-Cushion Individual",
    "discipline": "3-Cushion",
    "categoryLabel": "Individual",
-   "edition": "18/2026",
-   "updatedAt": "2026-11-05",
-   "players": 1469,
+   "edition": "19/2026",
+   "updatedAt": "2026-12-03",
+   "players": 1470,
    "federations": 22,
    "suspended": 15,
    "href": "/rankings/ceb/3c-individual",
-   "sourceUrl": "https://www.eurobillard.org/medias/rankings/ceb-ranking-2026-v18.pdf"
+   "sourceUrl": "https://www.eurobillard.org/medias/rankings/ceb-ranking-2026-v19.pdf"
   },
   {
    "slug": "3c-ladies",
    "title": "3-Cushion Ladies",
    "discipline": "3-Cushion",
    "categoryLabel": "Ladies",
-   "edition": "14/2026",
-   "updatedAt": "2026-11-08",
-   "players": 212,
+   "edition": "15/2026",
+   "updatedAt": "2026-12-03",
+   "players": 213,
    "federations": 11,
    "suspended": 0,
    "href": "/rankings/ceb/3c-ladies",
-   "sourceUrl": "https://www.eurobillard.org/medias/rankings/ceb-ladies-rank-2026-v14.pdf"
+   "sourceUrl": "https://www.eurobillard.org/medias/rankings/ceb-ladies-rank-2026-v15.pdf"
   },
   {
    "slug": "artistic-individual",

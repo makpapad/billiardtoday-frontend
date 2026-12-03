@@ -1,7 +1,7 @@
 {
  "slug": "3c-ladies",
  "title": "3-Cushion Ladies",
- "generatedAt": "2026-11-10T10:00:00Z",
+ "generatedAt": "2026-12-03T22:56:53Z",
  "editions": [
   {
    "key": "13-2026",
@@ -12,6 +12,16 @@
    "federations": 11,
    "suspended": 0,
    "sourceUrl": "https://www.eurobillard.org/medias/rankings/ceb-ladies-rank-2026-v13.pdf"
+  },
+  {
+   "key": "14-2026",
+   "edition": "14/2026",
+   "updatedAt": "2026-11-08",
+   "archivedAt": "2026-12-03T22:56:53Z",
+   "players": 212,
+   "federations": 11,
+   "suspended": 0,
+   "sourceUrl": "https://www.eurobillard.org/medias/rankings/ceb-ladies-rank-2026-v14.pdf"
   }
  ]
 }
