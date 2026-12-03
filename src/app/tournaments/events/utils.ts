@@ -650,13 +650,10 @@ export type BuildGroupStandingsOptions = {
  * ο παίκτης που περιμένει (θέση 1) παίζει στους αγώνες 2 και 3, ενώ ο 1ος αγώνας έχει τις
  * θέσεις 2 και 3. Τη βγάζουμε από εκεί, ώστε η σειρά να μένει σωστή και χωρίς τις θέσεις.
  */
-const deriveMissingDrawPositions = (
-  standings: GroupStanding[],
+export const deriveDrawPositionByName = (
   matches: StageMatchGroup["matches"],
-): GroupStanding[] => {
-  if (!standings.some((standing) => typeof standing.drawPosition !== "number")) {
-    return standings;
-  }
+): Map<string, number> => {
+  const positions = new Map<string, number>();
   const ordered = [...matches].sort(
     (a, b) => (a.matchNumber ?? 0) - (b.matchNumber ?? 0),
   );
@@ -667,7 +664,7 @@ const deriveMissingDrawPositions = (
       !match.top.player.placeholder &&
       !match.bottom.player.placeholder,
   );
-  if (!firstMatch) return standings;
+  if (!firstMatch) return positions;
   const firstSide = firstMatch.top.player.name;
   const secondSide = firstMatch.bottom.player.name;
   const waiting = new Set<string>();
@@ -679,12 +676,22 @@ const deriveMissingDrawPositions = (
       if (name !== firstSide && name !== secondSide) waiting.add(name);
     }
   }
-  if (waiting.size !== 1) return standings;
-  const positions = new Map<string, number>([
-    [firstSide, 2],
-    [secondSide, 3],
-    [[...waiting][0], 1],
-  ]);
+  if (waiting.size !== 1) return positions;
+  positions.set(firstSide, 2);
+  positions.set(secondSide, 3);
+  positions.set([...waiting][0], 1);
+  return positions;
+};
+
+const deriveMissingDrawPositions = (
+  standings: GroupStanding[],
+  matches: StageMatchGroup["matches"],
+): GroupStanding[] => {
+  if (!standings.some((standing) => typeof standing.drawPosition !== "number")) {
+    return standings;
+  }
+  const positions = deriveDrawPositionByName(matches);
+  if (positions.size === 0) return standings;
   return standings.map((standing) =>
     typeof standing.drawPosition === "number"
       ? standing

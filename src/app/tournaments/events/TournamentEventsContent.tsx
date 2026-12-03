@@ -42,6 +42,7 @@ import {
   getDateCellClass,
   buildStageMatchGroups,
   buildGroupStandings,
+  deriveDrawPositionByName,
   hasPlayedStageMatch,
   isDynamicPlaceholderPlayer,
   resolveCountryBucketId,
@@ -1387,6 +1388,10 @@ function getGroupPreviewPlayers(
   group: StageMatchGroup,
   playerSeedByDocumentId?: Map<string, number>,
 ) {
+  // Όταν το event δεν στέλνει θέσεις κλήρωσης (παλιά δεδομένα, εισαγωγές χωρίς
+  // `player1/2_draw_position`), η θέση βγαίνει από τη δομή: 1 = παίζει στους αγώνες 2/3,
+  // 2 & 3 = το πρώτο ζευγάρι. Χωρίς αυτό η στήλη «Player 1/2/3» έπεφτε αλφαβητικά.
+  const derivedDraw = deriveDrawPositionByName(group.matches);
   return Array.from(
     new Map(
       group.matches
@@ -1407,8 +1412,14 @@ function getGroupPreviewPlayers(
      * δηλαδή αλφαβητικά. Αν η εφαρμογή έχει στείλει θέση, κερδίζει αυτή — και στα δύο ονόματα χρειάζεται,
      * αλλιώς πάμε στα seeds/επώνυμο όπως πριν (τουρνουά εκτός εφαρμογής, παλιά δεδομένα).
      */
-    const leftDraw = typeof left.drawPosition === "number" ? left.drawPosition : null;
-    const rightDraw = typeof right.drawPosition === "number" ? right.drawPosition : null;
+    const leftDraw =
+      typeof left.drawPosition === "number"
+        ? left.drawPosition
+        : derivedDraw.get(getPreviewPlayerLabel(left)) ?? null;
+    const rightDraw =
+      typeof right.drawPosition === "number"
+        ? right.drawPosition
+        : derivedDraw.get(getPreviewPlayerLabel(right)) ?? null;
     if (leftDraw !== null && rightDraw !== null && leftDraw !== rightDraw) {
       return leftDraw - rightDraw;
     }
