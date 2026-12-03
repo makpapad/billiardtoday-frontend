@@ -63,6 +63,44 @@ a {
   color: rgb(71, 85, 105);
 }
 
+/* Πίνακες σε άρθρα CMS: γραμμές, κεφαλίδα και οριζόντιο scroll σε στενές οθόνες
+   (χωρίς αυτό ο πίνακας φαινόταν σαν στήλες χωρίς περιγράμματα). */
+.cms-richtext table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  border: 1px solid rgb(226, 232, 240);
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.cms-richtext table th,
+.cms-richtext table td {
+  border: 1px solid rgb(226, 232, 240);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.cms-richtext table td {
+  white-space: normal;
+}
+
+.cms-richtext table thead th {
+  background: rgb(241, 245, 249);
+  color: rgb(15, 23, 42);
+  font-weight: 600;
+}
+
+.cms-richtext table tbody tr:nth-child(even) {
+  background: rgb(248, 250, 252);
+}
+
 /* Οριζόντιο κινητό (landscape, κοντό ύψος): ίδιο gutter 8px με το κάθετο,
    ώστε το περιεχόμενο να πιάνει όλο το πλάτος και να μη χάνεται χώρος
    σε οθόνη με λίγο ύψος. Αγγίζει μόνο οριζόντιο padding μεσα στο <main>. */
