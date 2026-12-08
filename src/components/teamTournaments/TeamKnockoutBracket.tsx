@@ -54,7 +54,7 @@ type PairNode = {
   /** Συνολικές στεκιές της σειράς. */
   homeInnings: number;
   awayInnings: number;
-  /** Άθροισμα επιμέρους πόντων σανίδων (Επιμ.) — αυτό κρίνει τη σειρά. */
+  /** Άθροισμα επιμέρους πόντων ατομικών αγώνων (Επιμ.) — αυτό κρίνει τη σειρά. */
   homeBoardPoints: number;
   awayBoardPoints: number;
   hasResult: boolean;
@@ -115,7 +115,7 @@ function buildNodes(roundMatches: NormalizedTeamMatch[], def: RoundDef): PairNod
 
     const decided = games.some(isDecided);
     // Μπαράζ 3 αγώνων (κανονισμός Β): προκρίνεται όποιος πάρει τις περισσότερες νίκες.
-    // Νοκ-άουτ 1 αγώνα: προκρίνεται ο νικητής του αγώνα (πόντοι σανίδων).
+    // Νοκ-άουτ 1 αγώνα: προκρίνεται ο νικητής του αγώνα (πόντοι ατομικών αγώνων).
     const series = games.length > 1;
     // Τα αθροίσματα είναι ΑΝΑ ΟΜΑΔΑ: στο μπαράζ η έδρα αλλάζει, άρα το «home» κάθε αγώνα
     // μπορεί να είναι η άλλη ομάδα.
@@ -151,7 +151,7 @@ function buildNodes(roundMatches: NormalizedTeamMatch[], def: RoundDef): PairNod
           : awayWins > homeWins
             ? "away"
             : null
-        : // Ενιαίος αγώνας: κρίνουν οι επιμέρους πόντοι σανίδων· σε ισοπαλία σανίδων
+        : // Ενιαίος αγώνας: κρίνουν οι επιμέρους πόντοι ατομικών αγώνων· σε ισοπαλία
           // (π.χ. ημιτελικός 4–4) κρίνουν οι συνολικοί πόντοι.
           homeBoardPoints !== awayBoardPoints
           ? homeBoardPoints > awayBoardPoints
