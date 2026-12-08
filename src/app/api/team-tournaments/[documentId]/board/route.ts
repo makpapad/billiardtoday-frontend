@@ -4,6 +4,7 @@ import { SERVER_API_URL } from "@/lib/api";
 import {
   fetchTeamTournamentDetail,
   type ComputedStandingRow,
+  type TeamSetPlayer,
   type TeamTournamentDetail,
 } from "@/lib/teamTournaments";
 
@@ -27,7 +28,11 @@ export const dynamic = "force-dynamic";
  *     standings: { [groupKey]: [[rank, teamIndex, mp, w, d, l, fp, fa, diff, avg, pts]…] },
  *     m: [[round, groupKey, homeIdx, awayIdx, homePts, awayPts, status, date, boards]…],
  *     qual?: ίδιο με το `standings`, μόνο όταν η διοργάνωση ορίζει κατάταξη πριν τα play-off }
- *   boards = [[boardIndex, homePoints, awayPoints, result]…]
+ *   boards = [[boardIndex, homePoints, awayPoints, result, homePlayerName, awayPlayerName]…]
+ *
+ * Από την v1 (ίδιο `v`, προσθήκη στο τέλος της πλειάδας): τα δύο τελευταία στοιχεία του board
+ * είναι τα ονόματα των παικτών — ελληνικό `full_name`, αλλιώς `full_name_en`, αλλιώς `null`.
+ * Η θέση 0-3 μένει ως έχει, ώστε όσοι διαβάζουν μόνο τα πρώτα τέσσερα να μη σπάσουν.
  *
  * `homePts`/`awayPts` του αγώνα = πόντοι boards (το «6-2» της σελίδας), όχι βαθμοί ομάδας·
  * οι βαθμοί είναι το `pts` της κατάταξης. Το `avg` είναι στρογγυλεμένο στις 3 δεκαδικές,
@@ -46,6 +51,17 @@ const jsonError = (status: number, error: string, message: string) =>
 
 /** Το `avg` του πίνακα βγαίνει με `toFixed(3)` — κρατάμε αριθμό, όχι string, με ίδια ακρίβεια. */
 const round3 = (value: number): number => Math.round(value * 1000) / 1000;
+
+/**
+ * Όνομα παίκτη board: προτιμά το ελληνικό `full_name`, αλλιώς το `full_name_en`.
+ * `null` όταν ο παίκτης δεν έχει δηλωθεί (π.χ. προγραμματισμένος αγώνας) — ώστε ο client
+ * να ξεχωρίζει «δεν υπάρχει όνομα» από «κενό όνομα».
+ */
+const playerNameOf = (player: TeamSetPlayer | null): string | null => {
+  if (!player) return null;
+  const name = (player.national ?? "").trim() || (player.international ?? "").trim();
+  return name || null;
+};
 
 /**
  * Η σεζόν της διοργάνωσης. Το `config.season` είναι εύρος («2026-2027»), που το
@@ -133,6 +149,8 @@ const buildBoardPayload = (detail: TeamTournamentDetail) => {
       set.homePoints ?? 0,
       set.awayPoints ?? 0,
       set.result ?? "",
+      playerNameOf(set.homePlayer),
+      playerNameOf(set.awayPlayer),
     ]),
   ]);
 
