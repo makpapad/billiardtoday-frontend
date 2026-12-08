@@ -677,6 +677,22 @@ export const deriveDrawPositionByName = (
     }
   }
   if (waiting.size !== 1) return positions;
+  /*
+   * ΟΜΙΛΟΣ ΜΕ ΖΕΥΓΑΡΙ ΙΔΙΑΣ ΧΩΡΑΣ: όταν οι δύο του 1ου αγώνα είναι συμπατριώτες, το φύλλο τους
+   * γράφει 1 και 2 (παίζουν πρώτοι) και τον τρίτο παίκτη 3 — δεν είναι αυτός «θέση 1» που περιμένει
+   * (π.χ. UMB Q G: KIRAZ 1, ORAK 2, JORISSEN 3 / Q K: CHA 1, HWANG 2, GARCIA 3).
+   * Χωρίς αυτό η σειρά έβγαινε JORISSEN, KIRAZ, ORAK.
+   */
+  const firstCountry = firstMatch.top.player.country || null;
+  const secondCountry = firstMatch.bottom.player.country || null;
+  const sameCountryPair =
+    Boolean(firstCountry) && firstCountry === secondCountry;
+  if (sameCountryPair) {
+    positions.set(firstSide, 1);
+    positions.set(secondSide, 2);
+    positions.set([...waiting][0], 3);
+    return positions;
+  }
   positions.set(firstSide, 2);
   positions.set(secondSide, 3);
   positions.set([...waiting][0], 1);
