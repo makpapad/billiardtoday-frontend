@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { LiveSessionItem } from "@/components/live/types";
+import { enrichItemsWithCuescoBoardState } from "@/lib/cuescoLiveBoard";
 import { SERVER_API_URL } from "@/lib/api";
 import { getExternalLiveTablesCompetitionIdx } from "@/lib/externalLiveTables";
 import {
@@ -93,10 +94,15 @@ const fetchPlayerMap = async (eventId: string): Promise<StrapiPlayerMap> => {
   return playerMap;
 };
 
-const countryByDocId = new Map<string, string | null>();
+type PlayerProfile = {
+  country: string | null;
+  photoMainUrl: string | null;
+};
 
-const fetchPlayerCountries = async (docIds: string[]): Promise<void> => {
-  const missing = docIds.filter((id) => !countryByDocId.has(id));
+const profileByDocId = new Map<string, PlayerProfile>();
+
+const fetchPlayerProfiles = async (docIds: string[]): Promise<void> => {
+  const missing = docIds.filter((id) => !profileByDocId.has(id));
   if (missing.length === 0) return;
 
   const params = new URLSearchParams();
@@ -105,6 +111,7 @@ const fetchPlayerCountries = async (docIds: string[]): Promise<void> => {
   });
   params.set("fields[0]", "country");
   params.set("fields[1]", "documentId");
+  params.set("populate[photo_main][fields][0]", "url");
   params.set("pagination[pageSize]", "100");
 
   const json = await strapiFetch(`/api/bt-players?${params.toString()}`);
@@ -116,66 +123,69 @@ const fetchPlayerCountries = async (docIds: string[]): Promise<void> => {
     const entry = raw as {
       documentId?: string;
       country?: string | null;
+      photo_main?: { url?: string | null } | null;
     };
     if (entry.documentId) {
       found.add(entry.documentId);
-      countryByDocId.set(entry.documentId, entry.country ?? null);
+      profileByDocId.set(entry.documentId, {
+        country: entry.country ?? null,
+        photoMainUrl: entry.photo_main?.url ?? null,
+      });
     }
   }
   for (const id of missing) {
-    if (!found.has(id)) countryByDocId.set(id, null);
+    if (!found.has(id)) profileByDocId.set(id, { country: null, photoMainUrl: null });
   }
 };
 
-const enrichWithCountries = async (
+const enrichWithPlayerProfiles = async (
   items: LiveSessionItem[],
   eventId: string,
 ): Promise<LiveSessionItem[]> => {
   const playerMap = await fetchPlayerMap(eventId);
   if (Object.keys(playerMap).length === 0) return items;
 
-  const wantsCountry: Array<{ docId: string; item: LiveSessionItem; side: "A" | "B" }> = [];
+  const wantsProfile: Array<{ docId: string; item: LiveSessionItem; side: "A" | "B" }> = [];
   for (const item of items) {
     const cuescoA = extractCuescoPlayerId(item.state.playerAPhotoUrl);
     const cuescoB = extractCuescoPlayerId(item.state.playerBPhotoUrl);
     const docA = cuescoA ? (playerMap[cuescoA] ?? null) : null;
     const docB = cuescoB ? (playerMap[cuescoB] ?? null) : null;
-    if (docA) wantsCountry.push({ docId: docA, item, side: "A" });
-    if (docB) wantsCountry.push({ docId: docB, item, side: "B" });
+    if (docA) wantsProfile.push({ docId: docA, item, side: "A" });
+    if (docB) wantsProfile.push({ docId: docB, item, side: "B" });
   }
 
-  const docIds = Array.from(new Set(wantsCountry.map((entry) => entry.docId)));
-  await fetchPlayerCountries(docIds);
-
-  for (const entry of wantsCountry) {
-    const country = countryByDocId.get(entry.docId) ?? null;
-    if (!country) continue;
-    if (entry.side === "A") {
-      entry.item.state = { ...entry.item.state, playerACountry: country };
-    } else {
-      entry.item.state = { ...entry.item.state, playerBCountry: country };
-    }
-  }
+  const docIds = Array.from(new Set(wantsProfile.map((entry) => entry.docId)));
+  await fetchPlayerProfiles(docIds);
 
   // Strip provider photos: we must not hotlink the external source's player
-  // images from visitor browsers. The avatar falls back to stable initials,
-  // which also avoids flicker while remote images load/fail every poll.
+  // images from visitor browsers. Ό,τι φωτογραφία δείξουμε έρχεται από τη δική μας
+  // Strapi (photo_main) μέσω του playerMap, όχι από το CDN της Cuesco.
   for (const item of items) {
-    if (
-      item.state.playerAPhotoUrl ||
-      item.state.playerBPhotoUrl ||
-      item.state.playerAPhotoMainUrl ||
-      item.state.playerBPhotoMainUrl
-    ) {
-      item.state = {
-        ...item.state,
-        playerAPhotoUrl: null,
-        playerBPhotoUrl: null,
-        playerAPhotoMainUrl: null,
-        playerBPhotoMainUrl: null,
-      };
-    }
+    item.state = {
+      ...item.state,
+      playerAPhotoUrl: null,
+      playerBPhotoUrl: null,
+      playerAPhotoMainUrl: null,
+      playerBPhotoMainUrl: null,
+    };
   }
+
+  for (const entry of wantsProfile) {
+    const profile = profileByDocId.get(entry.docId);
+    if (!profile) continue;
+    const patch: Record<string, string> = {};
+    if (profile.country) {
+      patch[entry.side === "A" ? "playerACountry" : "playerBCountry"] = profile.country;
+    }
+    if (profile.photoMainUrl) {
+      patch[entry.side === "A" ? "playerAPhotoMainUrl" : "playerBPhotoMainUrl"] =
+        profile.photoMainUrl;
+    }
+    if (Object.keys(patch).length === 0) continue;
+    entry.item.state = { ...entry.item.state, ...patch } as LiveSessionItem["state"];
+  }
+
   return items;
 };
 
@@ -675,7 +685,8 @@ export async function GET(req: NextRequest, context: RouteContext) {
 
     const html = await response.text();
     const parsed = parseFiveSixLiveTables(html, eventId, competitionIdx);
-    const data = await enrichWithCountries(parsed, eventId);
+    const withBoardState = await enrichItemsWithCuescoBoardState(parsed, competitionIdx);
+    const data = await enrichWithPlayerProfiles(withBoardState, eventId);
     const payload = {
       data,
       sourceUrl,
